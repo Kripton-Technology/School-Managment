@@ -1,0 +1,47 @@
+{
+  "name": "@sms/shared",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./providers": "./src/providers/index.ts",
+    "./env": "./src/env.ts",
+    "./db": "./src/db/index.ts",
+    "./db/admin": "./src/db/schema/admin.ts",
+    "./db/school": "./src/db/schema/school.ts",
+    "./crypto": "./src/crypto.ts",
+    "./auth": "./src/auth/index.ts",
+    "./onboarding": "./src/onboarding/index.ts",
+    "./import": "./src/import/student-import.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts src/**/*.test.ts",
+    "db:generate:admin": "drizzle-kit generate --config=drizzle.config.admin.ts",
+    "db:generate:school": "drizzle-kit generate --config=drizzle.config.school.ts",
+    "db:push:admin": "drizzle-kit push --config=drizzle.config.admin.ts",
+    "db:push:school": "drizzle-kit push --config=drizzle.config.school.ts",
+    "db:migrate": "tsx src/db/apply-migrations.ts",
+    "db:seed": "tsx src/db/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
+    "@neondatabase/serverless": "^0.10.4",
+    "bcryptjs": "^2.4.3",
+    "drizzle-orm": "^0.39.3",
+    "otpauth": "^9.3.6",
+    "qrcode": "^1.5.4",
+    "xlsx": "^0.18.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.13.0",
+    "@types/qrcode": "^1.5.5",
+    "drizzle-kit": "^0.30.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

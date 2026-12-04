@@ -1,0 +1,22 @@
+{
+  "name": "school-management-system",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:school": "npm run dev --workspace=apps/school-site",
+    "dev:admin": "npm run dev --workspace=apps/admin-app",
+    "build:school": "npm run build --workspace=apps/school-site",
+    "build:admin": "npm run build --workspace=apps/admin-app",
+    "build": "npm run build:school && npm run build:admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

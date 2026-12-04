@@ -1,0 +1,183 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { z } from "zod";
+import {
+  createSchoolDb,
+  schoolSchema,
+  generateRandomPin,
+  normalizeGhanaPhone,
+} from "@sms/shared";
+import { requireSchoolApiRole } from "@/lib/auth-guards";
+
+const createStudentSchema = z.object({
+  studentNumber: z.string().min(2),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  gender: z.enum(["male", "female"]),
+  classId: z.string().uuid(),
+  guardianName: z.string().min(2),
+  guardianPhone: z.string().min(9),
+});
+
+const resetPinSchema = z.object({
+  studentId: z.string().uuid(),
+});
+
+export async function GET(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin", "head_teacher"]);
+  if (!guard.ok) return guard.response;
+
+  const { searchParams } = new URL(request.url);
+  const q = searchParams.get("q")?.trim() || "";
+  const classId = searchParams.get("classId")?.trim() || "";
+  const page = Math.max(1, Number(searchParams.get("page") || 1));
+  const pageSize = 25;
+
+  const db = createSchoolDb();
+  const conditions = [];
+  if (q) {
+    conditions.push(
+      or(
+        ilike(schoolSchema.students.firstName, `%${q}%`),
+        ilike(schoolSchema.students.lastName, `%${q}%`),
+        ilike(schoolSchema.students.studentNumber, `%${q}%`)
+      )
+    );
+  }
+  if (classId) {
+    conditions.push(eq(schoolSchema.students.classId, classId));
+  }
+
+  const rows = await db
+    .select({
+      id: schoolSchema.students.id,
+      studentNumber: schoolSchema.students.studentNumber,
+      firstName: schoolSchema.students.firstName,
+      lastName: schoolSchema.students.lastName,
+      gender: schoolSchema.students.gender,
+      classId: schoolSchema.students.classId,
+      isActive: schoolSchema.students.isActive,
+    })
+    .from(schoolSchema.students)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(asc(schoolSchema.students.lastName), asc(schoolSchema.students.firstName))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+
+  return NextResponse.json({ students: rows, page, pageSize });
+}
+
+export async function POST(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin"]);
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json();
+  const parsed = createStudentSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid student data" },
+      { status: 400 }
+    );
+  }
+
+  const d = parsed.data;
+  const phone = normalizeGhanaPhone(d.guardianPhone);
+  if (!phone) {
+    return NextResponse.json(
+      { error: "Enter a valid Ghana phone number (e.g. 0241234567)" },
+      { status: 400 }
+    );
+  }
+
+  const db = createSchoolDb();
+  const pin = generateRandomPin();
+  const pinHash = await bcrypt.hash(pin, 10);
+
+  const [student] = await db
+    .insert(schoolSchema.students)
+    .values({
+      studentNumber: d.studentNumber.trim(),
+      firstName: d.firstName.trim(),
+      lastName: d.lastName.trim(),
+      gender: d.gender,
+      classId: d.classId,
+      pinHash,
+      isActive: true,
+    })
+    .returning();
+
+  // Link or create parent
+  const [existingParent] = await db
+    .select()
+    .from(schoolSchema.users)
+    .where(eq(schoolSchema.users.phone, phone))
+    .limit(1);
+
+  let parentId = existingParent?.id;
+  if (!parentId) {
+    const tempPassHash = await bcrypt.hash(generateRandomPin(), 10);
+    const [createdParent] = await db
+      .insert(schoolSchema.users)
+      .values({
+        name: d.guardianName.trim(),
+        phone,
+        passwordHash: tempPassHash,
+        role: "parent",
+        mustChangePassword: true,
+      })
+      .returning({ id: schoolSchema.users.id });
+    parentId = createdParent.id;
+  }
+
+  await db
+    .insert(schoolSchema.parentStudents)
+    .values({ parentUserId: parentId, studentId: student.id })
+    .onConflictDoNothing();
+
+  return NextResponse.json({ student, generatedPin: pin }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin"]);
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json();
+  const parsed = resetPinSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid student ID" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  const [student] = await db
+    .select()
+    .from(schoolSchema.students)
+    .where(eq(schoolSchema.students.id, parsed.data.studentId))
+    .limit(1);
+
+  if (!student) {
+    return NextResponse.json({ error: "Student not found" }, { status: 404 });
+  }
+
+  const newPin = generateRandomPin();
+  const pinHash = await bcrypt.hash(newPin, 10);
+
+  await db
+    .update(schoolSchema.students)
+    .set({
+      pinHash,
+      sessionVersion: student.sessionVersion + 1,
+      updatedAt: new Date(),
+    })
+    .where(eq(schoolSchema.students.id, student.id));
+
+  await db.insert(schoolSchema.auditLogs).values({
+    actorId: guard.session.user.id,
+    actorRole: guard.session.user.role,
+    action: "student.pin.reset",
+    targetType: "student",
+    targetId: student.id,
+  });
+
+  return NextResponse.json({ newPin });
+}
