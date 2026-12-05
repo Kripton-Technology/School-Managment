@@ -1,10 +1,14 @@
-import { asc } from "drizzle-orm";
-import { createSchoolDb, schoolSchema } from "@sms/shared";
+import { createSchoolDb } from "@sms/shared";
 import { requireSchoolRole } from "@/lib/auth-guards";
 import { getCachedSchoolProfile } from "@/lib/school-profile";
+import { getTeacherAssignments } from "@/lib/teacher-assignments";
 import { TeacherScores } from "@/components/teacher-scores";
 
-export default async function TeacherScoresPage() {
+export default async function TeacherScoresPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ classId?: string; subjectId?: string }>;
+}) {
   const session = await requireSchoolRole([
     "teacher",
     "class_teacher",
@@ -13,24 +17,23 @@ export default async function TeacherScoresPage() {
   ]);
   const profile = await getCachedSchoolProfile();
   const db = createSchoolDb();
+  const params = await searchParams;
 
-  const [classes, subjects] = await Promise.all([
-    db
-      .select({ id: schoolSchema.classes.id, name: schoolSchema.classes.name })
-      .from(schoolSchema.classes)
-      .orderBy(asc(schoolSchema.classes.name)),
-    db
-      .select({ id: schoolSchema.subjects.id, name: schoolSchema.subjects.name })
-      .from(schoolSchema.subjects)
-      .orderBy(asc(schoolSchema.subjects.name)),
-  ]);
+  const assignments = await getTeacherAssignments(
+    db,
+    session.user.id,
+    session.user.role
+  );
 
   return (
     <TeacherScores
       schoolName={profile.name}
       userName={session.user.name || "Teacher"}
-      classes={classes}
-      subjects={subjects}
+      classes={assignments.classes}
+      subjects={assignments.subjects}
+      allocations={assignments.allocations}
+      initialClassId={params.classId}
+      initialSubjectId={params.subjectId}
     />
   );
 }

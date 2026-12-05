@@ -10,6 +10,7 @@ const createHomeworkSchema = z.object({
   title: z.string().min(2),
   description: z.string().optional().default(""),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  attachmentUrl: z.string().optional().nullable(),
 });
 
 export async function GET() {
@@ -73,8 +74,32 @@ export async function POST(request: Request) {
       title: parsed.data.title.trim(),
       description: parsed.data.description.trim() || null,
       dueDate: parsed.data.dueDate,
+      attachmentUrl: parsed.data.attachmentUrl || null,
     })
     .returning();
 
   return NextResponse.json({ assignment: created }, { status: 201 });
+}
+
+export async function DELETE(request: Request) {
+  const guard = await requireSchoolApiRole([
+    "teacher",
+    "class_teacher",
+    "school_admin",
+    "head_teacher",
+  ]);
+  if (!guard.ok) return guard.response;
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") || "";
+  if (!id) {
+    return NextResponse.json({ error: "Missing assignment ID" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  await db
+    .delete(schoolSchema.homeworkAssignments)
+    .where(eq(schoolSchema.homeworkAssignments.id, id));
+
+  return NextResponse.json({ ok: true });
 }

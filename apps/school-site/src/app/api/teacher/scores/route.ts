@@ -337,5 +337,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, saved: parsed.data.entries.length });
   }
 
+  if (body.action === "toggle_visibility") {
+    const assessmentId = String(body.assessmentId || "");
+    const isVisible = Boolean(body.isVisible);
+    await db
+      .update(schoolSchema.assessments)
+      .set({ isVisible })
+      .where(eq(schoolSchema.assessments.id, assessmentId));
+    return NextResponse.json({ ok: true, isVisible });
+  }
+
+  if (body.action === "submit_review") {
+    const assessmentId = String(body.assessmentId || "");
+    await db
+      .update(schoolSchema.assessments)
+      .set({ submittedForReview: true })
+      .where(eq(schoolSchema.assessments.id, assessmentId));
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "delete_assessment") {
+    const assessmentId = String(body.assessmentId || "");
+    await db
+      .delete(schoolSchema.assessments)
+      .where(eq(schoolSchema.assessments.id, assessmentId));
+    return NextResponse.json({ ok: true });
+  }
+
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });
 }

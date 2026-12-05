@@ -1,7 +1,7 @@
-import { asc } from "drizzle-orm";
-import { createSchoolDb, schoolSchema } from "@sms/shared";
 import { requireSchoolRole } from "@/lib/auth-guards";
 import { getCachedSchoolProfile } from "@/lib/school-profile";
+import { getTeacherAssignments } from "@/lib/teacher-assignments";
+import { createSchoolDb } from "@sms/shared";
 import { TeacherAttendance } from "@/components/teacher-attendance";
 
 export default async function TeacherAttendancePage() {
@@ -13,16 +13,17 @@ export default async function TeacherAttendancePage() {
   ]);
   const profile = await getCachedSchoolProfile();
   const db = createSchoolDb();
-  const classes = await db
-    .select({ id: schoolSchema.classes.id, name: schoolSchema.classes.name })
-    .from(schoolSchema.classes)
-    .orderBy(asc(schoolSchema.classes.name));
+  const assignments = await getTeacherAssignments(
+    db,
+    session.user.id,
+    session.user.role
+  );
 
   return (
     <TeacherAttendance
       schoolName={profile.name}
       userName={session.user.name || "Teacher"}
-      classes={classes}
+      classes={assignments.classes}
     />
   );
 }

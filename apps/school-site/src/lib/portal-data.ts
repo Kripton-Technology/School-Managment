@@ -176,8 +176,10 @@ export async function getStudentPortalData(db: SchoolDb, studentId: string) {
     homework: homework.map((h) => ({
       id: h.id,
       title: h.title,
+      description: h.description,
       subject: subjectMap.get(h.subjectId) || "Subject",
       dueDate: h.dueDate,
+      attachmentUrl: h.attachmentUrl,
     })),
     attendance: {
       present: presentCount,

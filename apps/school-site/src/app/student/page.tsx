@@ -91,17 +91,34 @@ export default async function StudentPortalPage() {
                 {data.homework.map((h) => (
                   <div
                     key={h.id}
-                    className="flex items-center justify-between py-2.5 text-base"
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2.5 text-base"
                   >
                     <div>
                       <span className="font-semibold">{h.title}</span>
                       <span className="ml-2 text-sm text-[var(--foreground-muted)]">
                         {h.subject}
                       </span>
+                      {h.description ? (
+                        <p className="text-xs text-[var(--foreground-muted)]">
+                          {h.description}
+                        </p>
+                      ) : null}
                     </div>
-                    <span className="text-sm text-[var(--foreground-muted)]">
-                      Due {h.dueDate}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {h.attachmentUrl ? (
+                        <a
+                          href={h.attachmentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm font-semibold text-[var(--primary)] underline"
+                        >
+                          View file
+                        </a>
+                      ) : null}
+                      <span className="text-sm text-[var(--foreground-muted)]">
+                        Due {h.dueDate}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
