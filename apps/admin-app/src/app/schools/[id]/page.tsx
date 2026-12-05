@@ -70,7 +70,7 @@ export default async function SchoolProfileDetailPage({
     <AdminShell userName={`${session.user.name || "Admin"} (${session.user.role})`}>
       <PageHeader
         title={school.name}
-        description={`${school.shortName} · ${school.domain || "No custom domain yet"}`}
+        description={`${school.shortName} · ${school.domain || "No custom domain yet"} · School ID: ${school.id}`}
         action={
           <Link href={`/schools/${school.id}/onboarding`}>
             <Button>Edit in wizard</Button>

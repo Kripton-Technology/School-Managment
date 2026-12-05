@@ -1,7 +1,12 @@
+import net from "node:net";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as adminSchema from "./schema/admin";
 import * as schoolSchema from "./schema/school";
+
+if (typeof net.setDefaultAutoSelectFamily === "function") {
+  net.setDefaultAutoSelectFamily(false);
+}
 
 export function createAdminDb(connectionString?: string) {
   const url = connectionString ?? process.env.ADMIN_DATABASE_URL;

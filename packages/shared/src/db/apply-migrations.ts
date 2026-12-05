@@ -1,6 +1,12 @@
+import net from "node:net";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { neon } from "@neondatabase/serverless";
+
+// Prevent Node undici Happy Eyeballs from timing out on broken IPv6 routes
+if (typeof net.setDefaultAutoSelectFamily === "function") {
+  net.setDefaultAutoSelectFamily(false);
+}
 
 async function applyDir(connectionString: string, dirPath: string) {
   const sql = neon(connectionString);
