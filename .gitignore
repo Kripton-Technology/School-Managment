@@ -14,7 +14,7 @@ build/
 .env.*.local
 
 # Local uploads (dev fallback for R2)
-uploads/
+/uploads/
 apps/*/public/uploads/
 
 # Logs & OS
