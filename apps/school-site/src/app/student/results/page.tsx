@@ -31,6 +31,7 @@ export default async function StudentResultsPage({
       feeGhs={data.feeGhs}
       resultStatus={data.resultStatus}
       paystackReference={params.reference || params.trxref}
+      subjectAverages={data.subjectAverages}
     />
   );
 }

@@ -14,6 +14,7 @@ import {
   FormField,
   Input,
   PageHeader,
+  ResponsiveTable,
   Select,
   useToast,
 } from "@sms/ui";
@@ -103,6 +104,18 @@ export function TeacherScores({
   const [savedLabel, setSavedLabel] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false);
+  const [previewRows, setPreviewRows] = React.useState<
+    Array<{
+      studentId: string;
+      studentNumber: string;
+      studentName: string;
+      classScore: number;
+      examScore: number;
+      totalScore: number;
+      grade: string;
+      position: number;
+    }> | null
+  >(null);
 
   // Create assessment dialog
   const [newOpen, setNewOpen] = React.useState(false);
@@ -306,6 +319,22 @@ export function TeacherScores({
     }
   }
 
+  async function loadSubjectPreview() {
+    const res = await fetch("/api/teacher/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "preview_subject",
+        classId,
+        subjectId,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setPreviewRows(data.preview);
+    }
+  }
+
   function exportCsv() {
     if (!currentAssessment) return;
     const lines = [
@@ -332,9 +361,21 @@ export function TeacherScores({
         title="Enter scores"
         description="Press Enter to move down. View class stats, toggle visibility, or export CSV."
         action={
-          <Button onClick={() => setNewOpen(true)} disabled={!classId || !subjectId}>
-            New assessment
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={loadSubjectPreview}
+              disabled={!classId || !subjectId}
+            >
+              Preview subject results
+            </Button>
+            <Button
+              onClick={() => setNewOpen(true)}
+              disabled={!classId || !subjectId}
+            >
+              New assessment
+            </Button>
+          </div>
         }
       />
 
@@ -621,6 +662,32 @@ export function TeacherScores({
             <Button type="submit">Create</Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(previewRows)}
+        onClose={() => setPreviewRows(null)}
+        title="Subject results preview"
+        description="Combined class score + exam score before approval by the school admin."
+        className="max-w-2xl"
+        footer={
+          <Button onClick={() => setPreviewRows(null)}>Close</Button>
+        }
+      >
+        {previewRows ? (
+          <ResponsiveTable
+            data={previewRows}
+            getRowKey={(r) => r.studentId}
+            columns={[
+              { key: "pos", header: "Pos", numeric: true, render: (r) => r.position },
+              { key: "name", header: "Student", render: (r) => r.studentName },
+              { key: "cls", header: "Class", numeric: true, render: (r) => r.classScore },
+              { key: "exm", header: "Exam", numeric: true, render: (r) => r.examScore },
+              { key: "tot", header: "Total", numeric: true, render: (r) => r.totalScore },
+              { key: "grd", header: "Grade", render: (r) => r.grade },
+            ]}
+          />
+        ) : null}
       </Dialog>
 
       <Dialog

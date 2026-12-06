@@ -20,6 +20,14 @@ const createStudentSchema = z.object({
   guardianPhone: z.string().min(9),
 });
 
+const updateStudentSchema = z.object({
+  studentId: z.string().uuid(),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  classId: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
 const resetPinSchema = z.object({
   studentId: z.string().uuid(),
 });
@@ -58,6 +66,8 @@ export async function GET(request: Request) {
       gender: schoolSchema.students.gender,
       classId: schoolSchema.students.classId,
       isActive: schoolSchema.students.isActive,
+      pinUsed: schoolSchema.students.pinUsed,
+      lastLoginAt: schoolSchema.students.lastLoginAt,
     })
     .from(schoolSchema.students)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
@@ -103,11 +113,11 @@ export async function POST(request: Request) {
       gender: d.gender,
       classId: d.classId,
       pinHash,
+      pinUsed: false,
       isActive: true,
     })
     .returning();
 
-  // Link or create parent
   const [existingParent] = await db
     .select()
     .from(schoolSchema.users)
@@ -138,6 +148,44 @@ export async function POST(request: Request) {
   return NextResponse.json({ student, generatedPin: pin }, { status: 201 });
 }
 
+export async function PUT(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin"]);
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json();
+  const parsed = updateStudentSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid student update" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  const [existing] = await db
+    .select()
+    .from(schoolSchema.students)
+    .where(eq(schoolSchema.students.id, parsed.data.studentId))
+    .limit(1);
+
+  if (!existing) {
+    return NextResponse.json({ error: "Student not found" }, { status: 404 });
+  }
+
+  await db
+    .update(schoolSchema.students)
+    .set({
+      firstName: parsed.data.firstName.trim(),
+      lastName: parsed.data.lastName.trim(),
+      classId: parsed.data.classId,
+      isActive: parsed.data.isActive,
+      sessionVersion: parsed.data.isActive
+        ? existing.sessionVersion
+        : existing.sessionVersion + 1,
+      updatedAt: new Date(),
+    })
+    .where(eq(schoolSchema.students.id, existing.id));
+
+  return NextResponse.json({ ok: true });
+}
+
 export async function PATCH(request: Request) {
   const guard = await requireSchoolApiRole(["school_admin"]);
   if (!guard.ok) return guard.response;
@@ -166,6 +214,7 @@ export async function PATCH(request: Request) {
     .update(schoolSchema.students)
     .set({
       pinHash,
+      pinUsed: false,
       sessionVersion: student.sessionVersion + 1,
       updatedAt: new Date(),
     })
@@ -179,5 +228,24 @@ export async function PATCH(request: Request) {
     targetId: student.id,
   });
 
-  return NextResponse.json({ newPin });
+  return NextResponse.json({
+    newPin,
+    studentNumber: student.studentNumber,
+    studentName: `${student.firstName} ${student.lastName}`,
+  });
+}
+
+export async function DELETE(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin"]);
+  if (!guard.ok) return guard.response;
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") || "";
+  if (!id) {
+    return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  await db.delete(schoolSchema.students).where(eq(schoolSchema.students.id, id));
+  return NextResponse.json({ ok: true });
 }

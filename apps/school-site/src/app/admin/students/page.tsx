@@ -23,6 +23,8 @@ export default async function SchoolAdminStudentsPage() {
       gender: schoolSchema.students.gender,
       classId: schoolSchema.students.classId,
       isActive: schoolSchema.students.isActive,
+      pinUsed: schoolSchema.students.pinUsed,
+      lastLoginAt: schoolSchema.students.lastLoginAt,
     })
     .from(schoolSchema.students)
     .orderBy(
@@ -35,7 +37,10 @@ export default async function SchoolAdminStudentsPage() {
     <StudentsManager
       schoolName={profile.name}
       userName={session.user.name || "School Admin"}
-      initialStudents={students}
+      initialStudents={students.map((s) => ({
+        ...s,
+        lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null,
+      }))}
       classes={classes}
     />
   );

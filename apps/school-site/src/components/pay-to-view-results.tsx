@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
   PageHeader,
+  ResponsiveTable,
   useToast,
 } from "@sms/ui";
 import { StudentParentShell } from "./student-parent-shell";
@@ -27,6 +28,7 @@ export function PayToViewResults({
   feeGhs,
   resultStatus,
   paystackReference,
+  subjectAverages = [],
 }: {
   mode: "student" | "parent";
   schoolName: string;
@@ -42,6 +44,12 @@ export function PayToViewResults({
     | "pay_to_view"
     | "awaiting_settlement";
   paystackReference?: string;
+  subjectAverages?: Array<{
+    subjectId: string;
+    subject: string;
+    averagePct: number;
+    assessmentCount: number;
+  }>;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -176,12 +184,44 @@ export function PayToViewResults({
                 Your report card is unlocked for {termName}.
               </p>
               <Link href={`/results/${studentId}`}>
-                <Button className="w-full">View report card</Button>
+                <Button className="w-full">View official report card</Button>
               </Link>
             </div>
           ) : null}
         </CardContent>
       </Card>
+
+      {subjectAverages.length > 0 ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Subject running averages</CardTitle>
+            <CardDescription>
+              Overall classwork and test averages entered by your teachers.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <ResponsiveTable
+              data={subjectAverages}
+              getRowKey={(r) => r.subjectId}
+              columns={[
+                { key: "sub", header: "Subject", render: (r) => r.subject },
+                {
+                  key: "count",
+                  header: "Assessments",
+                  numeric: true,
+                  render: (r) => r.assessmentCount,
+                },
+                {
+                  key: "avg",
+                  header: "Average",
+                  numeric: true,
+                  render: (r) => `${r.averagePct}%`,
+                },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </StudentParentShell>
   );
 }

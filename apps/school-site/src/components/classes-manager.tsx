@@ -50,6 +50,7 @@ export function ClassesManager({
   initialSubjects,
   initialAllocations,
   teachers,
+  studentCounts = {},
 }: {
   schoolName: string;
   userName: string;
@@ -57,6 +58,7 @@ export function ClassesManager({
   initialSubjects: SubjectRow[];
   initialAllocations: AllocationRow[];
   teachers: TeacherRow[];
+  studentCounts?: Record<string, number>;
 }) {
   const { toast } = useToast();
   const [classes, setClasses] = React.useState(initialClasses);
@@ -107,7 +109,7 @@ export function ClassesManager({
     <SchoolAdminShell schoolName={schoolName} userName={userName}>
       <PageHeader
         title="Classes and subjects"
-        description="Set up classes before importing students, then assign subject teachers."
+        description="Manage classes, class teachers, subjects, and teacher allocations."
       />
 
       <div className="space-y-6">
@@ -202,6 +204,77 @@ export function ClassesManager({
           </Card>
         </div>
 
+        {/* Classes list with Class Teacher assignment */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Classes ({classes.length})</CardTitle>
+            <CardDescription>
+              Assign a class teacher to each class and view enrollment counts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <ResponsiveTable
+              data={classes}
+              getRowKey={(c) => c.id}
+              columns={[
+                { key: "name", header: "Class", render: (c) => c.name },
+                {
+                  key: "students",
+                  header: "Students",
+                  numeric: true,
+                  render: (c) => studentCounts[c.id] ?? 0,
+                },
+                {
+                  key: "teacher",
+                  header: "Class teacher",
+                  render: (c) => (
+                    <Select
+                      value={c.classTeacherId || ""}
+                      onChange={(e) =>
+                        postAction(
+                          {
+                            action: "set_class_teacher",
+                            classId: c.id,
+                            teacherId: e.target.value || null,
+                          },
+                          "Class teacher updated."
+                        )
+                      }
+                      className="max-w-xs"
+                    >
+                      <option value="">Unassigned</option>
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </Select>
+                  ),
+                },
+                {
+                  key: "actions",
+                  header: "Action",
+                  numeric: true,
+                  render: (c) => (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        postAction(
+                          { action: "delete_class", classId: c.id },
+                          "Class deleted."
+                        )
+                      }
+                    >
+                      Delete
+                    </Button>
+                  ),
+                },
+              ]}
+            />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Assign subject teacher</CardTitle>
@@ -292,6 +365,25 @@ export function ClassesManager({
                       render: (a) =>
                         (a.teacherId && teacherMap.get(a.teacherId)) ||
                         "Unassigned",
+                    },
+                    {
+                      key: "actions",
+                      header: "Action",
+                      numeric: true,
+                      render: (a) => (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            postAction(
+                              { action: "delete_allocation", allocationId: a.id },
+                              "Allocation removed."
+                            )
+                          }
+                        >
+                          Remove
+                        </Button>
+                      ),
                     },
                   ]}
                 />

@@ -225,6 +225,8 @@ export const students = pgTable(
     }),
     photoUrl: text("photo_url"),
     pinHash: text("pin_hash").notNull(),
+    pinUsed: boolean("pin_used").notNull().default(false),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     isActive: boolean("is_active").notNull().default(true),
     mustChangePin: boolean("must_change_pin").notNull().default(false),
     sessionVersion: integer("session_version").notNull().default(1),
@@ -415,6 +417,7 @@ export const assessments = pgTable(
     classTeacherApproved: boolean("class_teacher_approved")
       .notNull()
       .default(false),
+    homeworkId: uuid("homework_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

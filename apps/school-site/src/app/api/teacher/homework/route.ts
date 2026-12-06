@@ -11,6 +11,8 @@ const createHomeworkSchema = z.object({
   description: z.string().optional().default(""),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   attachmentUrl: z.string().optional().nullable(),
+  createAssessment: z.boolean().optional().default(true),
+  maxMark: z.number().int().min(1).max(1000).optional().default(20),
 });
 
 export async function GET() {
@@ -77,6 +79,21 @@ export async function POST(request: Request) {
       attachmentUrl: parsed.data.attachmentUrl || null,
     })
     .returning();
+
+  if (parsed.data.createAssessment) {
+    await db.insert(schoolSchema.assessments).values({
+      classId: parsed.data.classId,
+      subjectId: parsed.data.subjectId,
+      termId: currentTerm.id,
+      teacherId: guard.session.user.id,
+      type: "homework",
+      title: parsed.data.title.trim(),
+      date: new Date().toISOString().slice(0, 10),
+      maxMark: parsed.data.maxMark,
+      isVisible: true,
+      homeworkId: created.id,
+    });
+  }
 
   return NextResponse.json({ assignment: created }, { status: 201 });
 }

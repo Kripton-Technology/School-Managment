@@ -24,6 +24,8 @@ interface StudentRow {
   gender: string;
   classId: string | null;
   isActive: boolean;
+  pinUsed: boolean;
+  lastLoginAt: string | null;
 }
 
 interface ClassItem {
@@ -58,6 +60,16 @@ export function StudentsManager({
   const [guardianName, setGuardianName] = React.useState("");
   const [guardianPhone, setGuardianPhone] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+
+  // Edit modal
+  const [editing, setEditing] = React.useState<StudentRow | null>(null);
+
+  // One-time PIN reveal modal
+  const [pinReveal, setPinReveal] = React.useState<{
+    studentNumber: string;
+    studentName: string;
+    pin: string;
+  } | null>(null);
 
   const classMap = React.useMemo(
     () => new Map(classes.map((c) => [c.id, c.name])),
@@ -101,13 +113,45 @@ export function StudentsManager({
         return;
       }
       setAddOpen(false);
+      setPinReveal({
+        studentNumber,
+        studentName: `${firstName} ${lastName}`,
+        pin: data.generatedPin,
+      });
       setStudentNumber("");
       setFirstName("");
       setLastName("");
       setGuardianName("");
       setGuardianPhone("");
-      toast(`Student added. Login PIN: ${data.generatedPin}`, "success");
       await loadStudents(1);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUpdateStudent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: editing.id,
+          firstName: editing.firstName,
+          lastName: editing.lastName,
+          classId: editing.classId,
+          isActive: editing.isActive,
+        }),
+      });
+      if (!res.ok) {
+        toast("Could not update student.", "error");
+        return;
+      }
+      setEditing(null);
+      toast("Student updated.", "success");
+      await loadStudents(page);
     } finally {
       setSaving(false);
     }
@@ -124,16 +168,53 @@ export function StudentsManager({
       toast(data.error || "Could not reset PIN.", "error");
       return;
     }
-    toast(`New PIN: ${data.newPin} (old sessions signed out)`, "success");
+    setPinReveal({
+      studentNumber: data.studentNumber,
+      studentName: data.studentName,
+      pin: data.newPin,
+    });
+    await loadStudents(page);
+  }
+
+  async function handleDelete(studentId: string) {
+    const res = await fetch(`/api/admin/students?id=${encodeURIComponent(studentId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      toast("Student removed.", "success");
+      await loadStudents(page);
+    }
+  }
+
+  function exportCsv() {
+    const lines = [
+      "Student Number,First Name,Last Name,Class,PIN Status,Account Status",
+      ...students.map(
+        (s) =>
+          `"${s.studentNumber}","${s.firstName}","${s.lastName}","${(s.classId && classMap.get(s.classId)) || ""}","${s.pinUsed ? "Used" : "Unused"}","${s.isActive ? "Active" : "Inactive"}"`
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "students-list.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
     <SchoolAdminShell schoolName={schoolName} userName={userName}>
       <PageHeader
         title="Students"
-        description="Search students, add records, or import from Excel or CSV."
+        description="Manage student records, class transfers, and one-time PIN status."
         action={
           <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={exportCsv}>
+              Export CSV
+            </Button>
             <Link href="/admin/students/import">
               <Button variant="secondary">Import from Excel</Button>
             </Link>
@@ -182,7 +263,7 @@ export function StudentsManager({
         columns={[
           {
             key: "number",
-            header: "Student number",
+            header: "Student ID",
             render: (row) => row.studentNumber,
           },
           {
@@ -195,6 +276,15 @@ export function StudentsManager({
             header: "Class",
             render: (row) =>
               (row.classId && classMap.get(row.classId)) || "Unassigned",
+          },
+          {
+            key: "pin",
+            header: "One-time PIN",
+            render: (row) => (
+              <Badge variant={row.pinUsed ? "success" : "warning"}>
+                {row.pinUsed ? "Used" : "Unused"}
+              </Badge>
+            ),
           },
           {
             key: "status",
@@ -210,13 +300,29 @@ export function StudentsManager({
             header: "Actions",
             numeric: true,
             render: (row) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleResetPin(row.id)}
-              >
-                Reset PIN
-              </Button>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditing(row)}
+                >
+                  Edit
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleResetPin(row.id)}
+                >
+                  New PIN
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleDelete(row.id)}
+                >
+                  Delete
+                </Button>
+              </div>
             ),
           },
         ]}
@@ -244,6 +350,7 @@ export function StudentsManager({
         </Button>
       </div>
 
+      {/* Add Student Dialog */}
       <Dialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
@@ -328,6 +435,91 @@ export function StudentsManager({
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      {/* Edit Student Dialog */}
+      <Dialog
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title="Edit student"
+      >
+        {editing ? (
+          <form onSubmit={handleUpdateStudent} className="space-y-3">
+            <FormField id="ed-first" label="First name" required>
+              <Input
+                id="ed-first"
+                value={editing.firstName}
+                onChange={(e) =>
+                  setEditing({ ...editing, firstName: e.target.value })
+                }
+                required
+              />
+            </FormField>
+            <FormField id="ed-last" label="Last name" required>
+              <Input
+                id="ed-last"
+                value={editing.lastName}
+                onChange={(e) =>
+                  setEditing({ ...editing, lastName: e.target.value })
+                }
+                required
+              />
+            </FormField>
+            <FormField id="ed-cls" label="Class" required>
+              <Select
+                id="ed-cls"
+                value={editing.classId || ""}
+                onChange={(e) =>
+                  setEditing({ ...editing, classId: e.target.value })
+                }
+              >
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={editing.isActive}
+                onChange={(e) =>
+                  setEditing({ ...editing, isActive: e.target.checked })
+                }
+              />
+              Account active
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                Save changes
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+
+      {/* One-time PIN Reveal Dialog */}
+      <Dialog
+        open={Boolean(pinReveal)}
+        onClose={() => setPinReveal(null)}
+        title="One-time student PIN"
+        description="Share this PIN with the student. It is shown once; status will change to Used after they log in."
+        footer={<Button onClick={() => setPinReveal(null)}>Done</Button>}
+      >
+        {pinReveal ? (
+          <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4 space-y-2 text-center">
+            <div className="text-sm text-[var(--foreground-muted)]">
+              {pinReveal.studentName} ({pinReveal.studentNumber})
+            </div>
+            <div className="text-3xl font-semibold tracking-widest tabular-nums">
+              {pinReveal.pin}
+            </div>
+          </div>
+        ) : null}
       </Dialog>
     </SchoolAdminShell>
   );

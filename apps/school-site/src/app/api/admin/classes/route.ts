@@ -138,5 +138,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (body.action === "delete_class") {
+    const classId = String(body.classId || "");
+    await db
+      .delete(schoolSchema.classes)
+      .where(eq(schoolSchema.classes.id, classId));
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "delete_allocation") {
+    const allocationId = String(body.allocationId || "");
+    await db
+      .delete(schoolSchema.classSubjects)
+      .where(eq(schoolSchema.classSubjects.id, allocationId));
+    return NextResponse.json({ ok: true });
+  }
+
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });
 }

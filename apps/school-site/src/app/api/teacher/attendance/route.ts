@@ -54,6 +54,7 @@ export async function GET(request: Request) {
       .select({
         studentId: schoolSchema.attendanceRecords.studentId,
         status: schoolSchema.attendanceRecords.status,
+        createdAt: schoolSchema.attendanceRecords.createdAt,
       })
       .from(schoolSchema.attendanceRecords)
       .where(
@@ -81,6 +82,14 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid attendance payload" },
+      { status: 400 }
+    );
+  }
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  if (parsed.data.date !== todayIso) {
+    return NextResponse.json(
+      { error: "Attendance can only be taken for today's date." },
       { status: 400 }
     );
   }

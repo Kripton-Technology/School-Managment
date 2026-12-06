@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Button,
   Card,
@@ -57,6 +58,8 @@ export function TeacherHomework({
     new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
   );
   const [attachmentUrl, setAttachmentUrl] = React.useState<string | null>(null);
+  const [createAssessment, setCreateAssessment] = React.useState(true);
+  const [maxMark, setMaxMark] = React.useState("20");
   const [uploading, setUploading] = React.useState(false);
 
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
@@ -101,6 +104,8 @@ export function TeacherHomework({
         description,
         dueDate,
         attachmentUrl,
+        createAssessment,
+        maxMark: Number(maxMark) || 20,
       }),
     });
     const data = await res.json();
@@ -221,16 +226,25 @@ export function TeacherHomework({
               },
               {
                 key: "actions",
-                header: "Action",
+                header: "Actions",
                 numeric: true,
                 render: (a) => (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleDelete(a.id)}
-                  >
-                    Delete
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Link
+                      href={`/teacher/scores?classId=${a.classId}&subjectId=${a.subjectId}`}
+                    >
+                      <Button variant="secondary" size="sm">
+                        Enter scores
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleDelete(a.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 ),
               },
             ]}
@@ -321,6 +335,29 @@ export function TeacherHomework({
               </p>
             ) : null}
           </FormField>
+          <div className="space-y-2 pt-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={createAssessment}
+                onChange={(e) => setCreateAssessment(e.target.checked)}
+              />
+              Add to Enter Scores automatically for grading
+            </label>
+            {createAssessment ? (
+              <FormField id="hw-max" label="Maximum mark">
+                <Input
+                  id="hw-max"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={maxMark}
+                  onChange={(e) => setMaxMark(e.target.value)}
+                  className="max-w-[140px]"
+                />
+              </FormField>
+            ) : null}
+          </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel

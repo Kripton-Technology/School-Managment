@@ -123,6 +123,11 @@ export default async function SchoolAdminPortalPage() {
             <CardTitle>Quick links</CardTitle>
           </CardHeader>
           <CardContent className="pt-4 flex flex-wrap gap-2">
+            <Link href="/admin/attendance">
+              <Button variant="secondary" size="sm">
+                Student attendance
+              </Button>
+            </Link>
             <Link href="/admin/students/import">
               <Button variant="secondary" size="sm">
                 Import students

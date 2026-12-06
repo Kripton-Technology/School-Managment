@@ -119,9 +119,13 @@ export function LoginForm({
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-sm text-[var(--foreground-muted)]">
-            Forgot your password or PIN? Contact your school office.
-          </p>
+          <div className="mt-4 text-center text-xs text-[var(--foreground-muted)] space-y-1">
+            <p>
+              Students: use your Student ID and PIN. Parents: use your phone
+              number and password.
+            </p>
+            <p>Forgot your password or PIN? Contact your school office.</p>
+          </div>
         </CardContent>
       </Card>
     </div>

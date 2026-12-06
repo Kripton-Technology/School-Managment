@@ -44,87 +44,54 @@ export default async function StudentPortalPage() {
       />
 
       <div className="space-y-6">
-        <Card id="scores">
-          <CardHeader>
-            <CardTitle>Recent scores</CardTitle>
-            <CardDescription>Classwork and tests entered this term.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {data.recentScores.length === 0 ? (
-              <p className="text-sm text-[var(--foreground-muted)]">
-                No scores posted yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-[var(--border)]">
-                {data.recentScores.slice(0, 6).map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between py-2.5 text-base"
-                  >
-                    <div>
-                      <span className="font-semibold">{s.subject}</span>
-                      <span className="ml-2 text-sm text-[var(--foreground-muted)]">
-                        {s.title}
-                      </span>
-                    </div>
-                    <div className="tabular-nums font-semibold">
-                      {s.mark} / {s.maxMark} ({s.pct}%)
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* Quick Summary Cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardDescription>Recent scores</CardDescription>
+              <CardTitle className="text-2xl tabular-nums">
+                {data.recentScores.length}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <Link href="/student/scores">
+                <Button variant="secondary" size="sm">
+                  View all scores
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-        <Card id="homework">
-          <CardHeader>
-            <CardTitle>Homework due</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {data.homework.length === 0 ? (
-              <p className="text-sm text-[var(--foreground-muted)]">
-                No homework due right now.
-              </p>
-            ) : (
-              <div className="divide-y divide-[var(--border)]">
-                {data.homework.map((h) => (
-                  <div
-                    key={h.id}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2.5 text-base"
-                  >
-                    <div>
-                      <span className="font-semibold">{h.title}</span>
-                      <span className="ml-2 text-sm text-[var(--foreground-muted)]">
-                        {h.subject}
-                      </span>
-                      {h.description ? (
-                        <p className="text-xs text-[var(--foreground-muted)]">
-                          {h.description}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {h.attachmentUrl ? (
-                        <a
-                          href={h.attachmentUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm font-semibold text-[var(--primary)] underline"
-                        >
-                          View file
-                        </a>
-                      ) : null}
-                      <span className="text-sm text-[var(--foreground-muted)]">
-                        Due {h.dueDate}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Homework due</CardDescription>
+              <CardTitle className="text-2xl tabular-nums">
+                {data.homework.length}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <Link href="/student/homework">
+                <Button variant="secondary" size="sm">
+                  Open homework
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Attendance this term</CardDescription>
+              <CardTitle className="text-2xl tabular-nums">
+                {data.attendance.present} / {data.attendance.total}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <span className="text-xs text-[var(--foreground-muted)]">
+                Days present
+              </span>
+            </CardContent>
+          </Card>
+        </div>
 
         <Card>
           <CardHeader>

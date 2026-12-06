@@ -50,6 +50,7 @@ export default async function ParentResultsPage({
       feeGhs={data.feeGhs}
       resultStatus={data.resultStatus}
       paystackReference={params.reference || params.trxref}
+      subjectAverages={data.subjectAverages}
     />
   );
 }

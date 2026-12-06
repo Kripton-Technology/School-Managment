@@ -100,6 +100,11 @@ export function SchoolProfileEditor({
       <PageHeader
         title="School page content"
         description="Update your welcome message, about text, and contact details."
+        action={
+          <Link href="/" target="_blank">
+            <Button variant="secondary">View live school page</Button>
+          </Link>
+        }
       />
 
       <Card>

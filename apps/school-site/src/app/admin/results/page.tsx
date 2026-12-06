@@ -9,7 +9,7 @@ export default async function SchoolAdminResultsPage() {
   const profile = await getCachedSchoolProfile();
   const db = createSchoolDb();
 
-  const [classes, [term]] = await Promise.all([
+  const [classes, [term], assessments] = await Promise.all([
     db
       .select({
         id: schoolSchema.classes.id,
@@ -23,14 +23,32 @@ export default async function SchoolAdminResultsPage() {
       .from(schoolSchema.terms)
       .where(eq(schoolSchema.terms.isCurrent, true))
       .limit(1),
+    db
+      .select({
+        classId: schoolSchema.assessments.classId,
+        submittedForReview: schoolSchema.assessments.submittedForReview,
+      })
+      .from(schoolSchema.assessments),
   ]);
+
+  const enrichedClasses = classes.map((c) => {
+    const classAssessments = assessments.filter((a) => a.classId === c.id);
+    const submittedCount = classAssessments.filter(
+      (a) => a.submittedForReview
+    ).length;
+    return {
+      ...c,
+      assessmentCount: classAssessments.length,
+      submittedCount,
+    };
+  });
 
   return (
     <AdminResultsManager
       schoolName={profile.name}
       userName={session.user.name || "School Admin"}
       termName={term?.name || "Current Term"}
-      initialClasses={classes}
+      initialClasses={enrichedClasses}
     />
   );
 }

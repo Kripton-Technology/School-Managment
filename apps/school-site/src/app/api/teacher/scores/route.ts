@@ -5,6 +5,9 @@ import {
   createSchoolDb,
   schoolSchema,
   computeRunningAveragePct,
+  computeClassResults,
+  GHANA_BASIC_GRADING,
+  type StudentRawSubjectScore,
 } from "@sms/shared";
 import { requireSchoolApiRole } from "@/lib/auth-guards";
 
@@ -362,6 +365,117 @@ export async function POST(request: Request) {
       .delete(schoolSchema.assessments)
       .where(eq(schoolSchema.assessments.id, assessmentId));
     return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "preview_subject") {
+    const classId = String(body.classId || "");
+    const subjectId = String(body.subjectId || "");
+    const [currentTerm] = await db
+      .select()
+      .from(schoolSchema.terms)
+      .where(eq(schoolSchema.terms.isCurrent, true))
+      .limit(1);
+
+    if (!currentTerm || !classId || !subjectId) {
+      return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+    }
+
+    const [students, [subject], assessments, [settings], [scale]] =
+      await Promise.all([
+        db
+          .select()
+          .from(schoolSchema.students)
+          .where(
+            and(
+              eq(schoolSchema.students.classId, classId),
+              eq(schoolSchema.students.isActive, true)
+            )
+          ),
+        db
+          .select()
+          .from(schoolSchema.subjects)
+          .where(eq(schoolSchema.subjects.id, subjectId))
+          .limit(1),
+        db
+          .select()
+          .from(schoolSchema.assessments)
+          .where(
+            and(
+              eq(schoolSchema.assessments.classId, classId),
+              eq(schoolSchema.assessments.subjectId, subjectId),
+              eq(schoolSchema.assessments.termId, currentTerm.id)
+            )
+          ),
+        db.select().from(schoolSchema.schoolSettings).limit(1),
+        db
+          .select()
+          .from(schoolSchema.gradingScales)
+          .where(eq(schoolSchema.gradingScales.isDefault, true))
+          .limit(1),
+      ]);
+
+    const assessIds = assessments.map((a) => a.id);
+    const scoreRows =
+      assessIds.length > 0
+        ? await db
+            .select()
+            .from(schoolSchema.scores)
+            .where(inArray(schoolSchema.scores.assessmentId, assessIds))
+        : [];
+
+    const rawScores: StudentRawSubjectScore[] = [];
+    for (const stu of students) {
+      const classAssessments: Array<{ mark: number; maxMark: number }> = [];
+      const examAssessments: Array<{ mark: number; maxMark: number }> = [];
+      for (const a of assessments) {
+        const sc = scoreRows.find(
+          (r) => r.assessmentId === a.id && r.studentId === stu.id
+        );
+        if (!sc) continue;
+        if (a.type === "exam") {
+          examAssessments.push({ mark: sc.mark, maxMark: a.maxMark });
+        } else {
+          classAssessments.push({ mark: sc.mark, maxMark: a.maxMark });
+        }
+      }
+      if (classAssessments.length > 0 || examAssessments.length > 0) {
+        rawScores.push({
+          studentId: stu.id,
+          subjectId,
+          subjectName: subject?.name || "Subject",
+          classAssessments,
+          examAssessments,
+        });
+      }
+    }
+
+    const computed = computeClassResults({
+      studentIds: students.map((s) => s.id),
+      rawScores,
+      classScoreWeight: settings?.classScoreWeight ?? 30,
+      examScoreWeight: settings?.examScoreWeight ?? 70,
+      gradingRules: scale?.rules ?? GHANA_BASIC_GRADING,
+    });
+
+    const studentMap = new Map(students.map((s) => [s.id, s]));
+    const rows = computed
+      .map((c) => {
+        const stu = studentMap.get(c.studentId);
+        const sub = c.subjectBreakdown[0];
+        return {
+          studentId: c.studentId,
+          studentNumber: stu?.studentNumber || "-",
+          studentName: stu ? `${stu.firstName} ${stu.lastName}` : "-",
+          classScore: sub?.classScore ?? 0,
+          examScore: sub?.examScore ?? 0,
+          totalScore: sub?.totalScore ?? 0,
+          grade: sub?.grade ?? "-",
+          position: c.positionInClass,
+        };
+      })
+      .sort((a, b) => a.position - b.position);
+
+    return NextResponse.json({ preview: rows });
   }
 
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });

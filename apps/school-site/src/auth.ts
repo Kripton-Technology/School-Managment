@@ -127,6 +127,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const pinOk = await bcrypt.compare(parsed.data.secret, student.pinHash);
         if (!pinOk) return null;
 
+        await db
+          .update(schoolSchema.students)
+          .set({
+            pinUsed: true,
+            lastLoginAt: new Date(),
+          })
+          .where(eq(schoolSchema.students.id, student.id));
+
         return {
           id: student.id,
           name: `${student.firstName} ${student.lastName}`,
