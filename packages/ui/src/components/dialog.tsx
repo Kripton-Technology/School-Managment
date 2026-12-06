@@ -45,7 +45,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          "w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6",
+          "w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6",
           className
         )}
         onClick={(e) => e.stopPropagation()}

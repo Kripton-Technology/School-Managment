@@ -30,6 +30,10 @@ const updateStudentSchema = z.object({
 
 const resetPinSchema = z.object({
   studentId: z.string().uuid(),
+  action: z
+    .enum(["reset_student_pin", "reset_parent_password"])
+    .optional()
+    .default("reset_student_pin"),
 });
 
 export async function GET(request: Request) {
@@ -114,6 +118,7 @@ export async function POST(request: Request) {
       classId: d.classId,
       pinHash,
       pinUsed: false,
+      mustChangePin: true,
       isActive: true,
     })
     .returning();
@@ -125,8 +130,10 @@ export async function POST(request: Request) {
     .limit(1);
 
   let parentId = existingParent?.id;
+  let parentTempPassword: string | null = null;
   if (!parentId) {
-    const tempPassHash = await bcrypt.hash(generateRandomPin(), 10);
+    parentTempPassword = generateRandomPin();
+    const tempPassHash = await bcrypt.hash(parentTempPassword, 10);
     const [createdParent] = await db
       .insert(schoolSchema.users)
       .values({
@@ -145,7 +152,15 @@ export async function POST(request: Request) {
     .values({ parentUserId: parentId, studentId: student.id })
     .onConflictDoNothing();
 
-  return NextResponse.json({ student, generatedPin: pin }, { status: 201 });
+  return NextResponse.json(
+    {
+      student,
+      generatedPin: pin,
+      parentTempPassword,
+      parentPhone: existingParent?.phone || phone,
+    },
+    { status: 201 }
+  );
 }
 
 export async function PUT(request: Request) {
@@ -207,6 +222,58 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Student not found" }, { status: 404 });
   }
 
+  if (parsed.data.action === "reset_parent_password") {
+    const [link] = await db
+      .select({
+        parentId: schoolSchema.users.id,
+        parentName: schoolSchema.users.name,
+        parentPhone: schoolSchema.users.phone,
+        sessionVersion: schoolSchema.users.sessionVersion,
+      })
+      .from(schoolSchema.parentStudents)
+      .innerJoin(
+        schoolSchema.users,
+        eq(schoolSchema.parentStudents.parentUserId, schoolSchema.users.id)
+      )
+      .where(eq(schoolSchema.parentStudents.studentId, student.id))
+      .limit(1);
+
+    if (!link) {
+      return NextResponse.json(
+        { error: "No guardian linked to this student" },
+        { status: 404 }
+      );
+    }
+
+    const newPassword = generateRandomPin();
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await db
+      .update(schoolSchema.users)
+      .set({
+        passwordHash,
+        mustChangePassword: true,
+        sessionVersion: link.sessionVersion + 1,
+        updatedAt: new Date(),
+      })
+      .where(eq(schoolSchema.users.id, link.parentId));
+
+    await db.insert(schoolSchema.auditLogs).values({
+      actorId: guard.session.user.id,
+      actorRole: guard.session.user.role,
+      action: "parent.password.reset",
+      targetType: "user",
+      targetId: link.parentId,
+    });
+
+    return NextResponse.json({
+      newPassword,
+      parentName: link.parentName,
+      parentPhone: link.parentPhone || "",
+      studentName: `${student.firstName} ${student.lastName}`,
+    });
+  }
+
   const newPin = generateRandomPin();
   const pinHash = await bcrypt.hash(newPin, 10);
 
@@ -215,6 +282,7 @@ export async function PATCH(request: Request) {
     .set({
       pinHash,
       pinUsed: false,
+      mustChangePin: true,
       sessionVersion: student.sessionVersion + 1,
       updatedAt: new Date(),
     })

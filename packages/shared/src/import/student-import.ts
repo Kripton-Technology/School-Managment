@@ -398,7 +398,7 @@ export async function processStudentImportChunk(params: {
           classId: row.classId,
           pinHash,
           isActive: true,
-          mustChangePin: false,
+          mustChangePin: true,
           admissionDate: row.admissionDate,
           status: "active",
         })

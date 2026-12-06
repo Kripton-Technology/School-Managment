@@ -127,10 +127,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const pinOk = await bcrypt.compare(parsed.data.secret, student.pinHash);
         if (!pinOk) return null;
 
+        const needsPinChange = student.mustChangePin || !student.pinUsed;
+
         await db
           .update(schoolSchema.students)
           .set({
             pinUsed: true,
+            mustChangePin: needsPinChange,
             lastLoginAt: new Date(),
           })
           .where(eq(schoolSchema.students.id, student.id));
@@ -141,7 +144,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: "student",
           userType: "student",
           sessionVersion: student.sessionVersion,
-          mustChangePassword: student.mustChangePin,
+          mustChangePassword: needsPinChange,
         };
       },
     }),

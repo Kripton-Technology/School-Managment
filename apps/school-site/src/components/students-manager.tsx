@@ -50,6 +50,7 @@ export function StudentsManager({
   const [classId, setClassId] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [addOpen, setAddOpen] = React.useState(false);
+  const [addStep, setAddStep] = React.useState<1 | 2>(1);
 
   // Add form
   const [studentNumber, setStudentNumber] = React.useState("");
@@ -69,6 +70,16 @@ export function StudentsManager({
     studentNumber: string;
     studentName: string;
     pin: string;
+    parentPhone?: string | null;
+    parentTempPassword?: string | null;
+  } | null>(null);
+
+  // Parent password reveal modal
+  const [parentPassReveal, setParentPassReveal] = React.useState<{
+    studentName: string;
+    parentName: string;
+    parentPhone: string;
+    password: string;
   } | null>(null);
 
   const classMap = React.useMemo(
@@ -113,10 +124,13 @@ export function StudentsManager({
         return;
       }
       setAddOpen(false);
+      setAddStep(1);
       setPinReveal({
         studentNumber,
         studentName: `${firstName} ${lastName}`,
         pin: data.generatedPin,
+        parentPhone: data.parentPhone,
+        parentTempPassword: data.parentTempPassword,
       });
       setStudentNumber("");
       setFirstName("");
@@ -176,6 +190,25 @@ export function StudentsManager({
     await loadStudents(page);
   }
 
+  async function handleResetParentPassword(studentId: string) {
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId, action: "reset_parent_password" }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.error || "Could not reset parent password.", "error");
+      return;
+    }
+    setParentPassReveal({
+      studentName: data.studentName,
+      parentName: data.parentName,
+      parentPhone: data.parentPhone,
+      password: data.newPassword,
+    });
+  }
+
   async function handleDelete(studentId: string) {
     const res = await fetch(`/api/admin/students?id=${encodeURIComponent(studentId)}`, {
       method: "DELETE",
@@ -218,7 +251,14 @@ export function StudentsManager({
             <Link href="/admin/students/import">
               <Button variant="secondary">Import from Excel</Button>
             </Link>
-            <Button onClick={() => setAddOpen(true)}>Add student</Button>
+            <Button
+              onClick={() => {
+                setAddStep(1);
+                setAddOpen(true);
+              }}
+            >
+              Add student
+            </Button>
           </div>
         }
       />
@@ -300,7 +340,7 @@ export function StudentsManager({
             header: "Actions",
             numeric: true,
             render: (row) => (
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -314,6 +354,13 @@ export function StudentsManager({
                   onClick={() => handleResetPin(row.id)}
                 >
                   New PIN
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleResetParentPassword(row.id)}
+                >
+                  Parent pass
                 </Button>
                 <Button
                   variant="secondary"
@@ -353,87 +400,125 @@ export function StudentsManager({
       {/* Add Student Dialog */}
       <Dialog
         open={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add student"
+        onClose={() => {
+          setAddOpen(false);
+          setAddStep(1);
+        }}
+        title={`Add student (Step ${addStep} of 2)`}
       >
         <form onSubmit={handleAddStudent} className="space-y-3">
-          <FormField id="st-num" label="Student number" required>
-            <Input
-              id="st-num"
-              value={studentNumber}
-              onChange={(e) => setStudentNumber(e.target.value)}
-              required
-            />
-          </FormField>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="st-first" label="First name" required>
-              <Input
-                id="st-first"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                required
-              />
-            </FormField>
-            <FormField id="st-last" label="Last name" required>
-              <Input
-                id="st-last"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                required
-              />
-            </FormField>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="st-gender" label="Gender" required>
-              <Select
-                id="st-gender"
-                value={gender}
-                onChange={(e) => setGender(e.target.value as "male" | "female")}
-              >
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-              </Select>
-            </FormField>
-            <FormField id="st-class" label="Class" required>
-              <Select
-                id="st-class"
-                value={newClassId}
-                onChange={(e) => setNewClassId(e.target.value)}
-                required
-              >
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-          </div>
-          <FormField id="st-gname" label="Guardian name" required>
-            <Input
-              id="st-gname"
-              value={guardianName}
-              onChange={(e) => setGuardianName(e.target.value)}
-              required
-            />
-          </FormField>
-          <FormField id="st-gphone" label="Guardian phone (Ghana)" required>
-            <Input
-              id="st-gphone"
-              value={guardianPhone}
-              onChange={(e) => setGuardianPhone(e.target.value)}
-              placeholder="0241234567"
-              required
-            />
-          </FormField>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setAddOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Save student"}
-            </Button>
-          </div>
+          {addStep === 1 ? (
+            <>
+              <FormField id="st-num" label="Student number" required>
+                <Input
+                  id="st-num"
+                  value={studentNumber}
+                  onChange={(e) => setStudentNumber(e.target.value)}
+                  required
+                />
+              </FormField>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField id="st-first" label="First name" required>
+                  <Input
+                    id="st-first"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    required
+                  />
+                </FormField>
+                <FormField id="st-last" label="Last name" required>
+                  <Input
+                    id="st-last"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    required
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField id="st-gender" label="Gender" required>
+                  <Select
+                    id="st-gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as "male" | "female")}
+                  >
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </Select>
+                </FormField>
+                <FormField id="st-class" label="Class" required>
+                  <Select
+                    id="st-class"
+                    value={newClassId}
+                    onChange={(e) => setNewClassId(e.target.value)}
+                    required
+                  >
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setAddOpen(false);
+                    setAddStep(1);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={
+                    !studentNumber.trim() ||
+                    !firstName.trim() ||
+                    !lastName.trim() ||
+                    !newClassId
+                  }
+                  onClick={() => setAddStep(2)}
+                >
+                  Next
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <FormField id="st-gname" label="Guardian name" required>
+                <Input
+                  id="st-gname"
+                  value={guardianName}
+                  onChange={(e) => setGuardianName(e.target.value)}
+                  required
+                />
+              </FormField>
+              <FormField id="st-gphone" label="Guardian phone (Ghana)" required>
+                <Input
+                  id="st-gphone"
+                  value={guardianPhone}
+                  onChange={(e) => setGuardianPhone(e.target.value)}
+                  placeholder="0241234567"
+                  required
+                />
+              </FormField>
+              <div className="flex justify-between gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setAddStep(1)}
+                >
+                  Back
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "Save student"}
+                </Button>
+              </div>
+            </>
+          )}
         </form>
       </Dialog>
 
@@ -506,17 +591,56 @@ export function StudentsManager({
       <Dialog
         open={Boolean(pinReveal)}
         onClose={() => setPinReveal(null)}
-        title="One-time student PIN"
-        description="Share this PIN with the student. It is shown once; status will change to Used after they log in."
+        title="Login credentials"
+        description="Share these one-time credentials. The student PIN will change to Used after login."
         footer={<Button onClick={() => setPinReveal(null)}>Done</Button>}
       >
         {pinReveal ? (
+          <div className="space-y-3">
+            <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4 space-y-1 text-center">
+              <div className="text-xs font-medium uppercase tracking-wide text-[var(--foreground-muted)]">
+                Student one-time PIN
+              </div>
+              <div className="text-sm text-[var(--foreground-muted)]">
+                {pinReveal.studentName} ({pinReveal.studentNumber})
+              </div>
+              <div className="text-3xl font-semibold tracking-widest tabular-nums">
+                {pinReveal.pin}
+              </div>
+            </div>
+            {pinReveal.parentTempPassword ? (
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4 space-y-1 text-center">
+                <div className="text-xs font-medium uppercase tracking-wide text-[var(--foreground-muted)]">
+                  Parent temporary password
+                </div>
+                <div className="text-sm text-[var(--foreground-muted)]">
+                  Phone: {pinReveal.parentPhone}
+                </div>
+                <div className="text-2xl font-semibold tracking-widest tabular-nums">
+                  {pinReveal.parentTempPassword}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Dialog>
+
+      {/* Parent Password Reveal Dialog */}
+      <Dialog
+        open={Boolean(parentPassReveal)}
+        onClose={() => setParentPassReveal(null)}
+        title="Parent login password"
+        description="Share this phone number and temporary password with the parent or guardian."
+        footer={<Button onClick={() => setParentPassReveal(null)}>Done</Button>}
+      >
+        {parentPassReveal ? (
           <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4 space-y-2 text-center">
             <div className="text-sm text-[var(--foreground-muted)]">
-              {pinReveal.studentName} ({pinReveal.studentNumber})
+              {parentPassReveal.parentName} (for {parentPassReveal.studentName})
             </div>
+            <div className="text-sm">Phone: {parentPassReveal.parentPhone}</div>
             <div className="text-3xl font-semibold tracking-widest tabular-nums">
-              {pinReveal.pin}
+              {parentPassReveal.password}
             </div>
           </div>
         ) : null}

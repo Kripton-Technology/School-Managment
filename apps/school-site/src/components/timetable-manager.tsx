@@ -7,6 +7,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Dialog,
   FormField,
   Input,
   PageHeader,
@@ -54,6 +55,8 @@ export function TimetableManager({
   const [endTime, setEndTime] = React.useState("09:00");
   const [saving, setSaving] = React.useState(false);
 
+  const [editing, setEditing] = React.useState<SlotItem | null>(null);
+
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
   const subjectMap = new Map(subjects.map((s) => [s.id, s.name]));
   const teacherMap = new Map(teachers.map((t) => [t.id, t.name]));
@@ -86,11 +89,54 @@ export function TimetableManager({
     }
   }
 
+  async function handleUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/timetable", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editing.id,
+          classId: editing.classId,
+          subjectId: editing.subjectId,
+          teacherId: editing.teacherId || null,
+          dayOfWeek: Number(editing.dayOfWeek),
+          startTime: editing.startTime,
+          endTime: editing.endTime,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Could not update slot.", "error");
+        return;
+      }
+      setSlots((prev) =>
+        prev.map((s) => (s.id === editing.id ? data.slot : s))
+      );
+      setEditing(null);
+      toast("Timetable slot updated.", "success");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    const res = await fetch(`/api/admin/timetable?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setSlots((prev) => prev.filter((s) => s.id !== id));
+      toast("Timetable slot removed.", "success");
+    }
+  }
+
   return (
     <SchoolAdminShell schoolName={schoolName} userName={userName}>
       <PageHeader
         title="Timetable builder"
-        description="Schedule lessons with automatic class and teacher clash detection."
+        description="Add, edit, or remove lessons with automatic class and teacher clash detection."
       />
 
       <div className="space-y-6">
@@ -211,9 +257,134 @@ export function TimetableManager({
               render: (s) =>
                 (s.teacherId && teacherMap.get(s.teacherId)) || "-",
             },
+            {
+              key: "actions",
+              header: "Actions",
+              numeric: true,
+              render: (s) => (
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setEditing(s)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleDelete(s.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              ),
+            },
           ]}
         />
       </div>
+
+      <Dialog
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title="Edit timetable slot"
+      >
+        {editing ? (
+          <form onSubmit={handleUpdate} className="space-y-3">
+            <FormField id="ed-cls" label="Class">
+              <Select
+                id="ed-cls"
+                value={editing.classId}
+                onChange={(e) =>
+                  setEditing({ ...editing, classId: e.target.value })
+                }
+              >
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField id="ed-sub" label="Subject">
+              <Select
+                id="ed-sub"
+                value={editing.subjectId}
+                onChange={(e) =>
+                  setEditing({ ...editing, subjectId: e.target.value })
+                }
+              >
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField id="ed-tch" label="Teacher">
+              <Select
+                id="ed-tch"
+                value={editing.teacherId || ""}
+                onChange={(e) =>
+                  setEditing({ ...editing, teacherId: e.target.value || null })
+                }
+              >
+                <option value="">Unassigned</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField id="ed-day" label="Day">
+              <Select
+                id="ed-day"
+                value={String(editing.dayOfWeek)}
+                onChange={(e) =>
+                  setEditing({ ...editing, dayOfWeek: Number(e.target.value) })
+                }
+              >
+                <option value="1">Monday</option>
+                <option value="2">Tuesday</option>
+                <option value="3">Wednesday</option>
+                <option value="4">Thursday</option>
+                <option value="5">Friday</option>
+              </Select>
+            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField id="ed-start" label="Start time">
+                <Input
+                  id="ed-start"
+                  type="time"
+                  value={editing.startTime}
+                  onChange={(e) =>
+                    setEditing({ ...editing, startTime: e.target.value })
+                  }
+                />
+              </FormField>
+              <FormField id="ed-end" label="End time">
+                <Input
+                  id="ed-end"
+                  type="time"
+                  value={editing.endTime}
+                  onChange={(e) =>
+                    setEditing({ ...editing, endTime: e.target.value })
+                  }
+                />
+              </FormField>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                Save changes
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
     </SchoolAdminShell>
   );
 }

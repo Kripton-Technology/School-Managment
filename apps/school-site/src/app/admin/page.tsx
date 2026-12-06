@@ -13,6 +13,7 @@ import {
 import { requireSchoolRole } from "@/lib/auth-guards";
 import { getCachedSchoolProfile } from "@/lib/school-profile";
 import { SchoolAdminShell } from "@/components/school-admin-shell";
+import { SchoolToolsMenu } from "@/components/school-tools-menu";
 
 export default async function SchoolAdminPortalPage() {
   const session = await requireSchoolRole([
@@ -122,12 +123,8 @@ export default async function SchoolAdminPortalPage() {
           <CardHeader>
             <CardTitle>Quick links</CardTitle>
           </CardHeader>
-          <CardContent className="pt-4 flex flex-wrap gap-2">
-            <Link href="/admin/attendance">
-              <Button variant="secondary" size="sm">
-                Student attendance
-              </Button>
-            </Link>
+          <CardContent className="pt-4 flex flex-wrap items-center gap-2">
+            <SchoolToolsMenu />
             <Link href="/admin/students/import">
               <Button variant="secondary" size="sm">
                 Import students
@@ -138,19 +135,9 @@ export default async function SchoolAdminPortalPage() {
                 Classes and subjects
               </Button>
             </Link>
-            <Link href="/admin/settings">
-              <Button variant="secondary" size="sm">
-                Visibility and weights
-              </Button>
-            </Link>
             <Link href="/admin/announcements">
               <Button variant="secondary" size="sm">
                 Post announcement
-              </Button>
-            </Link>
-            <Link href="/admin/timetable">
-              <Button variant="secondary" size="sm">
-                Timetable
               </Button>
             </Link>
           </CardContent>

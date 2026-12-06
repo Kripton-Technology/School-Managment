@@ -36,6 +36,7 @@ export function StaffManager({
   const { toast } = useToast();
   const [staff, setStaff] = React.useState(initialStaff);
   const [open, setOpen] = React.useState(false);
+  const [step, setStep] = React.useState<1 | 2>(1);
 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -151,63 +152,94 @@ export function StaffManager({
         ]}
       />
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add staff">
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setStep(1);
+        }}
+        title={`Add staff (Step ${step} of 2)`}
+      >
         <form onSubmit={handleAdd} className="space-y-3">
-          <FormField id="sf-name" label="Full name" required>
-            <Input
-              id="sf-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </FormField>
-          <FormField id="sf-role" label="Role" required>
-            <Select
-              id="sf-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="teacher">Teacher</option>
-              <option value="class_teacher">Class Teacher</option>
-              <option value="head_teacher">Head Teacher</option>
-              <option value="accountant">Accountant / Bursar</option>
-              <option value="school_admin">School Admin</option>
-            </Select>
-          </FormField>
-          <FormField id="sf-phone" label="Phone (Ghana)" required>
-            <Input
-              id="sf-phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="0241234567"
-              required
-            />
-          </FormField>
-          <FormField id="sf-email" label="Email">
-            <Input
-              id="sf-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </FormField>
-          <FormField id="sf-pass" label="Temporary password" required>
-            <Input
-              id="sf-pass"
-              type="password"
-              value={temporaryPassword}
-              onChange={(e) => setTemporaryPassword(e.target.value)}
-              required
-            />
-          </FormField>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Save staff"}
-            </Button>
-          </div>
+          {step === 1 ? (
+            <>
+              <FormField id="sf-name" label="Full name" required>
+                <Input
+                  id="sf-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </FormField>
+              <FormField id="sf-role" label="Role" required>
+                <Select
+                  id="sf-role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                >
+                  <option value="teacher">Teacher</option>
+                  <option value="class_teacher">Class Teacher</option>
+                  <option value="head_teacher">Head Teacher</option>
+                  <option value="accountant">Accountant / Bursar</option>
+                  <option value="school_admin">School Admin</option>
+                </Select>
+              </FormField>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="secondary" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (!name.trim()) {
+                      toast("Enter full name first.", "error");
+                      return;
+                    }
+                    setStep(2);
+                  }}
+                >
+                  Next
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <FormField id="sf-phone" label="Phone (Ghana)" required>
+                <Input
+                  id="sf-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="0241234567"
+                  required
+                />
+              </FormField>
+              <FormField id="sf-email" label="Email">
+                <Input
+                  id="sf-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </FormField>
+              <FormField id="sf-pass" label="Temporary password" required>
+                <Input
+                  id="sf-pass"
+                  type="password"
+                  value={temporaryPassword}
+                  onChange={(e) => setTemporaryPassword(e.target.value)}
+                  required
+                />
+              </FormField>
+              <div className="flex justify-between gap-2 pt-2">
+                <Button variant="secondary" onClick={() => setStep(1)}>
+                  Back
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "Save staff"}
+                </Button>
+              </div>
+            </>
+          )}
         </form>
       </Dialog>
     </SchoolAdminShell>

@@ -28,20 +28,20 @@ export function StudentHomeworkClient({
   schoolName,
   userName,
   homework,
-  submittedIds,
+  statusMap,
 }: {
   schoolName: string;
   userName: string;
   homework: HomeworkItem[];
-  submittedIds: string[];
+  statusMap: Record<string, "working" | "submitted">;
 }) {
   const { toast } = useToast();
-  const [submitted, setSubmitted] = React.useState<Set<string>>(
-    () => new Set(submittedIds)
-  );
+  const [statuses, setStatuses] = React.useState<
+    Record<string, "working" | "submitted">
+  >(() => ({ ...statusMap }));
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
-  async function markSubmitted(assignmentId: string) {
+  async function markWorking(assignmentId: string) {
     setBusyId(assignmentId);
     try {
       const res = await fetch("/api/student/homework", {
@@ -50,11 +50,15 @@ export function StudentHomeworkClient({
         body: JSON.stringify({ assignmentId }),
       });
       if (!res.ok) {
-        toast("Could not mark homework submitted.", "error");
+        toast("Could not update homework status.", "error");
         return;
       }
-      setSubmitted((prev) => new Set([...prev, assignmentId]));
-      toast("Homework marked as submitted.", "success");
+      const data = await res.json();
+      setStatuses((prev) => ({
+        ...prev,
+        [assignmentId]: data.status === "submitted" ? "submitted" : "working",
+      }));
+      toast("Marked as viewed & working on it.", "success");
     } finally {
       setBusyId(null);
     }
@@ -64,7 +68,7 @@ export function StudentHomeworkClient({
     <StudentParentShell mode="student" schoolName={schoolName} userName={userName}>
       <PageHeader
         title="My homework"
-        description="View instructions, open attached files, and mark assignments as submitted."
+        description="View instructions, open attached files, and let your teacher know you are working on it."
       />
 
       {homework.length === 0 ? (
@@ -72,16 +76,26 @@ export function StudentHomeworkClient({
       ) : (
         <div className="space-y-4">
           {homework.map((h) => {
-            const isDone = submitted.has(h.id);
+            const status = statuses[h.id];
+            const badgeVariant =
+              status === "submitted"
+                ? "success"
+                : status === "working"
+                  ? "primary"
+                  : "warning";
+            const badgeLabel =
+              status === "submitted"
+                ? "Submitted for marking"
+                : status === "working"
+                  ? "Working on it"
+                  : "Pending";
             return (
               <Card key={h.id}>
                 <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
                       <CardTitle>{h.title}</CardTitle>
-                      <Badge variant={isDone ? "success" : "warning"}>
-                        {isDone ? "Submitted" : "Pending"}
-                      </Badge>
+                      <Badge variant={badgeVariant}>{badgeLabel}</Badge>
                     </div>
                     <CardDescription>
                       {h.subject} · Due {h.dueDate}
@@ -99,13 +113,13 @@ export function StudentHomeworkClient({
                         </Button>
                       </a>
                     ) : null}
-                    {!isDone ? (
+                    {!status ? (
                       <Button
                         size="sm"
                         disabled={busyId === h.id}
-                        onClick={() => markSubmitted(h.id)}
+                        onClick={() => markWorking(h.id)}
                       >
-                        {busyId === h.id ? "Saving..." : "Mark submitted"}
+                        {busyId === h.id ? "Saving..." : "Viewed & working on it"}
                       </Button>
                     ) : null}
                   </div>

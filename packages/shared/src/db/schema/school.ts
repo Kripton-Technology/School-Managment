@@ -228,7 +228,7 @@ export const students = pgTable(
     pinUsed: boolean("pin_used").notNull().default(false),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     isActive: boolean("is_active").notNull().default(true),
-    mustChangePin: boolean("must_change_pin").notNull().default(false),
+    mustChangePin: boolean("must_change_pin").notNull().default(true),
     sessionVersion: integer("session_version").notNull().default(1),
     admissionDate: date("admission_date"),
     status: studentStatusEnum("status").notNull().default("active"),

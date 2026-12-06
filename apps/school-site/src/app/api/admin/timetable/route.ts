@@ -80,3 +80,62 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ slot: created }, { status: 201 });
 }
+
+export async function PUT(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin", "head_teacher"]);
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json();
+  const id = String(body.id || "");
+  const parsed = slotSchema.safeParse(body);
+  if (!id || !parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid timetable slot update" },
+      { status: 400 }
+    );
+  }
+
+  const db = createSchoolDb();
+  const existing = await db
+    .select()
+    .from(schoolSchema.timetableSlots)
+    .where(eq(schoolSchema.timetableSlots.dayOfWeek, parsed.data.dayOfWeek));
+
+  const check = detectTimetableClash(existing, { ...parsed.data, id });
+  if (check.clash) {
+    return NextResponse.json({ error: check.reason }, { status: 409 });
+  }
+
+  const [updated] = await db
+    .update(schoolSchema.timetableSlots)
+    .set({
+      classId: parsed.data.classId,
+      subjectId: parsed.data.subjectId,
+      teacherId: parsed.data.teacherId || null,
+      dayOfWeek: parsed.data.dayOfWeek,
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      room: parsed.data.room?.trim() || null,
+    })
+    .where(eq(schoolSchema.timetableSlots.id, id))
+    .returning();
+
+  return NextResponse.json({ slot: updated });
+}
+
+export async function DELETE(request: Request) {
+  const guard = await requireSchoolApiRole(["school_admin", "head_teacher"]);
+  if (!guard.ok) return guard.response;
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") || "";
+  if (!id) {
+    return NextResponse.json({ error: "Missing slot ID" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  await db
+    .delete(schoolSchema.timetableSlots)
+    .where(eq(schoolSchema.timetableSlots.id, id));
+  return NextResponse.json({ ok: true });
+}
