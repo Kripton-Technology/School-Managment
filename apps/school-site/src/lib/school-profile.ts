@@ -23,6 +23,7 @@ export interface PublicSchoolProfile {
   showAdmissions: boolean;
   showGallery: boolean;
   galleryImages: GalleryImageItem[];
+  collectionMode: string;
   status: string;
   version: number;
 }
@@ -50,6 +51,7 @@ function getFallbackProfile(): PublicSchoolProfile {
     showAdmissions: false,
     showGallery: true,
     galleryImages: [],
+    collectionMode: "platform",
     status: "setting_up",
     version: 1,
   };
@@ -89,6 +91,7 @@ async function fetchSchoolProfileFromDb(): Promise<PublicSchoolProfile> {
       showAdmissions: row.showAdmissions,
       showGallery: row.showGallery,
       galleryImages: row.galleryImages ?? [],
+      collectionMode: row.collectionMode || "platform",
       status: row.status,
       version: row.version,
     };

@@ -5,7 +5,11 @@ import { getCachedSchoolProfile } from "@/lib/school-profile";
 import { AdminResultsManager } from "@/components/admin-results-manager";
 
 export default async function SchoolAdminResultsPage() {
-  const session = await requireSchoolRole(["school_admin", "head_teacher"]);
+  const session = await requireSchoolRole([
+    "school_admin",
+    "head_teacher",
+    "accountant",
+  ]);
   const profile = await getCachedSchoolProfile();
   const db = createSchoolDb();
 
@@ -15,6 +19,7 @@ export default async function SchoolAdminResultsPage() {
         id: schoolSchema.classes.id,
         name: schoolSchema.classes.name,
         resultsPublished: schoolSchema.classes.resultsPublished,
+        accessOpen: schoolSchema.classes.accessOpen,
       })
       .from(schoolSchema.classes)
       .orderBy(asc(schoolSchema.classes.name)),
@@ -47,7 +52,10 @@ export default async function SchoolAdminResultsPage() {
     <AdminResultsManager
       schoolName={profile.name}
       userName={session.user.name || "School Admin"}
-      termName={term?.name || "Current Term"}
+      termName={term?.name || "No active term"}
+      hasActiveTerm={Boolean(term)}
+      collectionMode={profile.collectionMode}
+      termAccessOpen={Boolean(term?.accessOpen)}
       initialClasses={enrichedClasses}
     />
   );

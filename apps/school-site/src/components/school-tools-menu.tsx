@@ -43,6 +43,13 @@ export function SchoolToolsMenu() {
           >
             Timetable builder
           </Link>
+          <Link
+            href="/admin/terms"
+            onClick={() => setOpen(false)}
+            className="block rounded-[var(--radius-sm)] px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+          >
+            Academic years &amp; terms
+          </Link>
         </div>
       ) : null}
     </div>

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   createSchoolDb,
   schoolSchema,
@@ -127,12 +127,162 @@ async function computeClassPreviewData(
   };
 }
 
+export async function GET(request: Request) {
+  const guard = await requireSchoolApiRole([
+    "school_admin",
+    "head_teacher",
+    "accountant",
+  ]);
+  if (!guard.ok) return guard.response;
+
+  const { searchParams } = new URL(request.url);
+  const classId = searchParams.get("classId") || "";
+  if (!classId) {
+    return NextResponse.json({ error: "Missing classId" }, { status: 400 });
+  }
+
+  const db = createSchoolDb();
+  const [term] = await db
+    .select()
+    .from(schoolSchema.terms)
+    .where(eq(schoolSchema.terms.isCurrent, true))
+    .limit(1);
+
+  if (!term) {
+    return NextResponse.json(
+      { error: "No active term found. Add or activate a term first." },
+      { status: 400 }
+    );
+  }
+
+  const students = await db
+    .select({
+      id: schoolSchema.students.id,
+      studentNumber: schoolSchema.students.studentNumber,
+      firstName: schoolSchema.students.firstName,
+      lastName: schoolSchema.students.lastName,
+    })
+    .from(schoolSchema.students)
+    .where(
+      and(
+        eq(schoolSchema.students.classId, classId),
+        eq(schoolSchema.students.isActive, true)
+      )
+    )
+    .orderBy(asc(schoolSchema.students.lastName), asc(schoolSchema.students.firstName));
+
+  const studentIds = students.map((s) => s.id);
+  const ledgerRows =
+    studentIds.length > 0
+      ? await db
+          .select()
+          .from(schoolSchema.paymentsLedger)
+          .where(
+            and(
+              inArray(schoolSchema.paymentsLedger.studentId, studentIds),
+              eq(schoolSchema.paymentsLedger.termId, term.id)
+            )
+          )
+      : [];
+
+  const ledgerMap = new Map(ledgerRows.map((l) => [l.studentId, l]));
+
+  return NextResponse.json({
+    students: students.map((s) => {
+      const l = ledgerMap.get(s.id);
+      return {
+        ...s,
+        paid: Boolean(l && (l.status === "success" || l.feeExempt)),
+        feeExempt: Boolean(l?.feeExempt),
+        provider: l?.provider ?? null,
+      };
+    }),
+  });
+}
+
 export async function POST(request: Request) {
-  const guard = await requireSchoolApiRole(["school_admin", "head_teacher"]);
+  const guard = await requireSchoolApiRole([
+    "school_admin",
+    "head_teacher",
+    "accountant",
+  ]);
   if (!guard.ok) return guard.response;
 
   const body = await request.json();
   const db = createSchoolDb();
+
+  if (body.action === "mark_student_paid") {
+    const studentId = String(body.studentId || "");
+    const [term] = await db
+      .select()
+      .from(schoolSchema.terms)
+      .where(eq(schoolSchema.terms.isCurrent, true))
+      .limit(1);
+
+    if (!term || !studentId) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    const [profile] = await db
+      .select({ resultFeePesewas: schoolSchema.schoolProfile.resultFeePesewas })
+      .from(schoolSchema.schoolProfile)
+      .limit(1);
+
+    const fee = profile?.resultFeePesewas ?? 15000;
+
+    await db
+      .insert(schoolSchema.paymentsLedger)
+      .values({
+        studentId,
+        termId: term.id,
+        amountPesewas: fee,
+        platformSharePesewas: 0,
+        schoolSharePesewas: fee,
+        provider: "school_direct",
+        providerReference: `DIRECT-${term.id.slice(0, 6)}-${studentId.slice(0, 6)}`,
+        status: "success",
+        feeExempt: false,
+        paidAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [
+          schoolSchema.paymentsLedger.studentId,
+          schoolSchema.paymentsLedger.termId,
+        ],
+        set: {
+          status: "success",
+          provider: "school_direct",
+          amountPesewas: fee,
+          schoolSharePesewas: fee,
+          platformSharePesewas: 0,
+          feeExempt: false,
+          paidAt: new Date(),
+        },
+      });
+
+    await db.insert(schoolSchema.auditLogs).values({
+      actorId: guard.session.user.id,
+      actorRole: guard.session.user.role,
+      action: "payment.school_direct.approved",
+      targetType: "student",
+      targetId: studentId,
+    });
+
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "toggle_class_access") {
+    const classId = String(body.classId || "");
+    const accessOpen = Boolean(body.accessOpen);
+    if (!classId) {
+      return NextResponse.json({ error: "Missing classId" }, { status: 400 });
+    }
+    await db
+      .update(schoolSchema.classes)
+      .set({ accessOpen })
+      .where(eq(schoolSchema.classes.id, classId));
+    return NextResponse.json({ ok: true, accessOpen });
+  }
 
   if (body.action === "grant_exemption") {
     const studentId = String(body.studentId || "");

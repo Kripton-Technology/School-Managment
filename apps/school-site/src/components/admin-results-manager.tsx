@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Dialog,
   PageHeader,
   ResponsiveTable,
   useToast,
@@ -20,8 +21,19 @@ interface ClassPublishRow {
   id: string;
   name: string;
   resultsPublished: boolean;
+  accessOpen: boolean;
   assessmentCount: number;
   submittedCount: number;
+}
+
+interface FeeStudentRow {
+  id: string;
+  studentNumber: string;
+  firstName: string;
+  lastName: string;
+  paid: boolean;
+  feeExempt: boolean;
+  provider: string | null;
 }
 
 interface PreviewResultRow {
@@ -46,11 +58,17 @@ export function AdminResultsManager({
   schoolName,
   userName,
   termName,
+  hasActiveTerm,
+  collectionMode,
+  termAccessOpen,
   initialClasses,
 }: {
   schoolName: string;
   userName: string;
   termName: string;
+  hasActiveTerm: boolean;
+  collectionMode: string;
+  termAccessOpen: boolean;
   initialClasses: ClassPublishRow[];
 }) {
   const { toast } = useToast();
@@ -60,6 +78,12 @@ export function AdminResultsManager({
     null
   );
   const [previewRows, setPreviewRows] = React.useState<PreviewResultRow[]>([]);
+
+  // Fee payments modal
+  const [feeClass, setFeeClass] = React.useState<ClassPublishRow | null>(null);
+  const [feeStudents, setFeeStudents] = React.useState<FeeStudentRow[]>([]);
+  const [loadingFees, setLoadingFees] = React.useState(false);
+  const [markingId, setMarkingId] = React.useState<string | null>(null);
 
   async function previewClass(cls: ClassPublishRow) {
     setBusyId(cls.id);
@@ -121,6 +145,98 @@ export function AdminResultsManager({
     }
   }
 
+  async function openFeePayments(cls: ClassPublishRow) {
+    setFeeClass(cls);
+    setLoadingFees(true);
+    try {
+      const res = await fetch(
+        `/api/admin/results?classId=${encodeURIComponent(cls.id)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Could not load student fee status.", "error");
+        setFeeStudents([]);
+        return;
+      }
+      setFeeStudents(data.students || []);
+    } finally {
+      setLoadingFees(false);
+    }
+  }
+
+  async function approveStudentPayment(
+    studentId: string,
+    mode: "paid" | "exempt"
+  ) {
+    setMarkingId(studentId);
+    try {
+      const res = await fetch("/api/admin/results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mode === "paid"
+            ? { action: "mark_student_paid", studentId }
+            : { action: "grant_exemption", studentId, reason: "School waiver" }
+        ),
+      });
+      if (!res.ok) {
+        toast("Could not approve payment.", "error");
+        return;
+      }
+      setFeeStudents((prev) =>
+        prev.map((s) =>
+          s.id === studentId
+            ? {
+                ...s,
+                paid: true,
+                feeExempt: mode === "exempt",
+                provider: mode === "paid" ? "school_direct" : "waiver",
+              }
+            : s
+        )
+      );
+      toast(
+        mode === "paid"
+          ? "Student marked as paid — results unlocked."
+          : "Fee exemption granted — results unlocked.",
+        "success"
+      );
+    } finally {
+      setMarkingId(null);
+    }
+  }
+
+  async function toggleClassAccess(cls: ClassPublishRow) {
+    setBusyId(cls.id);
+    try {
+      const next = !cls.accessOpen;
+      const res = await fetch("/api/admin/results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggle_class_access",
+          classId: cls.id,
+          accessOpen: next,
+        }),
+      });
+      if (!res.ok) {
+        toast("Could not update class access.", "error");
+        return;
+      }
+      setClasses((prev) =>
+        prev.map((c) => (c.id === cls.id ? { ...c, accessOpen: next } : c))
+      );
+      toast(
+        next
+          ? `Results opened for all students in ${cls.name}.`
+          : `Class-wide access closed for ${cls.name}.`,
+        "success"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function exportPreviewCsv() {
     if (!previewClassName || previewRows.length === 0) return;
     const lines = [
@@ -145,10 +261,42 @@ export function AdminResultsManager({
     <SchoolAdminShell schoolName={schoolName} userName={userName}>
       <PageHeader
         title="Results review and publishing"
-        description={`${termName} · Preview teacher scores before approving and publishing class results.`}
+        description={`${termName} · Preview teacher scores, publish class results, and approve fee payments.`}
+        action={
+          <Link href="/admin/terms">
+            <Button variant="secondary">Manage terms</Button>
+          </Link>
+        }
       />
 
       <div className="space-y-6">
+        {!hasActiveTerm ? (
+          <Card className="border-l-4 border-l-[var(--warning)]">
+            <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="text-sm">
+                <strong>No active term found.</strong> Add or activate a term so teachers can enter scores and you can publish results.
+              </div>
+              <Link href="/admin/terms" className="shrink-0">
+                <Button size="sm">Add / activate term</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {collectionMode === "school" ? (
+          <Card className="border-l-4 border-l-[var(--primary)]">
+            <CardContent className="p-4 text-sm text-[var(--foreground-muted)] space-y-1">
+              <div className="font-semibold text-[var(--foreground)]">
+                Direct school collection mode{" "}
+                {termAccessOpen ? "(Term settlement open)" : "(Awaiting settlement)"}
+              </div>
+              <p>
+                Use <strong>Fee payments</strong> on any class to mark individual students as paid once they pay the school, or click{" "}
+                <strong>Open access</strong> on a class to unlock all students in that class at once.
+              </p>
+            </CardContent>
+          </Card>
+        ) : null}
         <ResponsiveTable
           data={classes}
           getRowKey={(c) => c.id}
@@ -195,6 +343,23 @@ export function AdminResultsManager({
                         ? "Recompute"
                         : "Approve & publish"}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openFeePayments(c)}
+                  >
+                    Fee payments
+                  </Button>
+                  {collectionMode === "school" ? (
+                    <Button
+                      size="sm"
+                      variant={c.accessOpen ? "primary" : "secondary"}
+                      disabled={busyId === c.id}
+                      onClick={() => toggleClassAccess(c)}
+                    >
+                      {c.accessOpen ? "Access open" : "Open access"}
+                    </Button>
+                  ) : null}
                   {c.resultsPublished ? (
                     <Button
                       size="sm"
@@ -282,6 +447,69 @@ export function AdminResultsManager({
           </Card>
         ) : null}
       </div>
+
+      <Dialog
+        open={Boolean(feeClass)}
+        onClose={() => setFeeClass(null)}
+        title={feeClass ? `Fee payments: ${feeClass.name}` : "Fee payments"}
+        description="Approve direct school payments or grant exemptions to unlock individual student report cards."
+      >
+        {loadingFees ? (
+          <p className="text-sm text-[var(--foreground-muted)]">
+            Loading students...
+          </p>
+        ) : feeStudents.length === 0 ? (
+          <p className="text-sm text-[var(--foreground-muted)]">
+            No active students in this class.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {feeStudents.map((st) => (
+              <div
+                key={st.id}
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-[var(--border)] p-3"
+              >
+                <div>
+                  <div className="text-sm font-semibold">
+                    {st.lastName}, {st.firstName}
+                  </div>
+                  <div className="text-xs text-[var(--foreground-muted)]">
+                    {st.studentNumber}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={st.paid ? "success" : "warning"}>
+                    {st.feeExempt
+                      ? "Exempt"
+                      : st.paid
+                        ? "Paid"
+                        : "Not paid"}
+                  </Badge>
+                  {!st.paid ? (
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={markingId === st.id}
+                        onClick={() => approveStudentPayment(st.id, "paid")}
+                      >
+                        {markingId === st.id ? "Saving..." : "Mark paid"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={markingId === st.id}
+                        onClick={() => approveStudentPayment(st.id, "exempt")}
+                      >
+                        Exempt
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Dialog>
     </SchoolAdminShell>
   );
 }
