@@ -80,9 +80,9 @@ export default async function SchoolLandingPage() {
           id="home"
           className="relative min-h-[86svh] flex items-end overflow-hidden bg-[var(--primary)] text-white"
         >
-          {profile.bannerUrl ? (
+          {profile.bannerUrl || profile.galleryImages[0]?.url ? (
             <img
-              src={profile.bannerUrl}
+              src={profile.bannerUrl || profile.galleryImages[0]?.url}
               alt={`${profile.name} campus`}
               className="absolute inset-0 h-full w-full object-cover object-center"
             />
@@ -90,9 +90,10 @@ export default async function SchoolLandingPage() {
           <div
             className="absolute inset-0"
             style={{
-              background: profile.bannerUrl
-                ? "linear-gradient(to top, color-mix(in srgb, var(--primary) 95%, black) 14%, color-mix(in srgb, var(--primary) 72%, black) 58%, color-mix(in srgb, var(--primary) 48%, black))"
-                : "radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%), linear-gradient(155deg, color-mix(in srgb, var(--primary) 88%, black), var(--primary) 55%, color-mix(in srgb, var(--primary) 78%, black))",
+              background:
+                profile.bannerUrl || profile.galleryImages[0]?.url
+                  ? "linear-gradient(to top, color-mix(in srgb, var(--primary) 94%, transparent) 12%, color-mix(in srgb, var(--primary) 62%, transparent) 55%, color-mix(in srgb, var(--primary) 36%, transparent) 100%), radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 50%)"
+                  : "radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%), linear-gradient(155deg, color-mix(in srgb, var(--primary) 88%, black), var(--primary) 55%, color-mix(in srgb, var(--primary) 78%, black))",
             }}
           />
 
