@@ -1,20 +1,7 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { ToastProvider } from "@sms/ui";
 import { getCachedSchoolProfile } from "@/lib/school-profile";
 import "./globals.css";
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-head",
-});
-
-const instrument = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await getCachedSchoolProfile();
@@ -53,11 +40,19 @@ export default async function RootLayout({
   } as React.CSSProperties;
 
   return (
-    <html
-      lang="en"
-      style={style}
-      className={`${bricolage.variable} ${instrument.variable}`}
-    >
+    <html lang="en" style={style}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"
+        />
+      </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>
