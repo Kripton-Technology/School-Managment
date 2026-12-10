@@ -14,6 +14,14 @@ const schoolAdminProfileUpdateSchema = z.object({
   address: z.string().max(200).optional().default(""),
   showAdmissions: z.boolean().default(false),
   showGallery: z.boolean().default(true),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Choose a valid hex primary color")
+    .optional(),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Choose a valid hex accent color")
+    .optional(),
 });
 
 export async function PUT(request: Request) {
@@ -58,6 +66,8 @@ export async function PUT(request: Request) {
       address: d.address || null,
       showAdmissions: d.showAdmissions,
       showGallery: d.showGallery,
+      ...(d.primaryColor ? { primaryColor: d.primaryColor } : {}),
+      ...(d.accentColor ? { accentColor: d.accentColor } : {}),
       version: current.version + 1,
       updatedAt: new Date(),
     })
@@ -72,6 +82,7 @@ export async function PUT(request: Request) {
   });
 
   revalidateTag("school-profile");
+  revalidatePath("/", "layout");
   revalidatePath("/");
 
   return NextResponse.json({ ok: true });

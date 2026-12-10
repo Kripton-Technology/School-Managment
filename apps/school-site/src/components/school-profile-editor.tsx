@@ -34,6 +34,8 @@ export function SchoolProfileEditor({
     address: string;
     showAdmissions: boolean;
     showGallery: boolean;
+    primaryColor: string;
+    accentColor: string;
   };
 }) {
   const { toast } = useToast();
@@ -49,7 +51,21 @@ export function SchoolProfileEditor({
     initial.showAdmissions
   );
   const [showGallery, setShowGallery] = React.useState(initial.showGallery);
+  const [primaryColor, setPrimaryColor] = React.useState(
+    initial.primaryColor || "#0A2B3D"
+  );
+  const [accentColor, setAccentColor] = React.useState(
+    initial.accentColor || "#E8A838"
+  );
   const [saving, setSaving] = React.useState(false);
+
+  const presets = [
+    { label: "Ocean & Gold", primary: "#0A2B3D", accent: "#E8A838" },
+    { label: "Royal & Gold", primary: "#1D3557", accent: "#F4A261" },
+    { label: "Forest & Gold", primary: "#1B4332", accent: "#E9C46A" },
+    { label: "Burgundy & Gold", primary: "#5C162E", accent: "#E8A838" },
+    { label: "Slate & Sky", primary: "#0F172A", accent: "#38BDF8" },
+  ];
 
   const navItems = [
     { href: "/admin", label: "Home", icon: <Home className="h-5 w-5" strokeWidth={1.75} /> },
@@ -76,6 +92,8 @@ export function SchoolProfileEditor({
           address,
           showAdmissions,
           showGallery,
+          primaryColor,
+          accentColor,
         }),
       });
       const data = await res.json();
@@ -167,6 +185,96 @@ export function SchoolProfileEditor({
                 />
               </FormField>
             </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] p-4 space-y-4">
+              <div>
+                <div className="text-sm font-semibold text-[var(--foreground)]">
+                  School theme colors
+                </div>
+                <p className="text-xs text-[var(--foreground-muted)]">
+                  Choose a preset or pick custom brand and accent colors for your school site.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {presets.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setPrimaryColor(p.primary);
+                      setAccentColor(p.accent);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--foreground)]"
+                  >
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: p.primary }}
+                    />
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: p.accent }}
+                    />
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField id="sp-primary" label="Primary color (Hero & Footer)">
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="sp-primary"
+                      type="color"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="h-10 w-12 cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--surface)] p-1"
+                    />
+                    <Input
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      pattern="^#[0-9a-fA-F]{6}$"
+                      placeholder="#0A2B3D"
+                    />
+                  </div>
+                </FormField>
+                <FormField id="sp-accent" label="Accent color (Buttons & Highlights)">
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="sp-accent"
+                      type="color"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      className="h-10 w-12 cursor-pointer rounded border border-[var(--border-strong)] bg-[var(--surface)] p-1"
+                    />
+                    <Input
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      pattern="^#[0-9a-fA-F]{6}$"
+                      placeholder="#E8A838"
+                    />
+                  </div>
+                </FormField>
+              </div>
+              <div
+                className="rounded-lg p-4 flex items-center justify-between gap-4 text-white"
+                style={{ backgroundColor: primaryColor }}
+              >
+                <div>
+                  <div
+                    className="text-xs font-bold uppercase tracking-wider"
+                    style={{ color: accentColor }}
+                  >
+                    Live color preview
+                  </div>
+                  <div className="text-sm font-semibold">{schoolName}</div>
+                </div>
+                <span
+                  className="rounded-full px-4 py-1.5 text-xs font-bold text-[#0a2b3d]"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  Portal log in
+                </span>
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-6 pt-2">
               <label className="flex items-center gap-2 text-base">
                 <input

@@ -14,6 +14,7 @@ export interface PublicSchoolProfile {
   email: string | null;
   website: string | null;
   primaryColor: string;
+  accentColor: string;
   logoUrl: string | null;
   bannerUrl: string | null;
   welcomeMessage: string | null;
@@ -39,7 +40,8 @@ function getFallbackProfile(): PublicSchoolProfile {
     phone: null,
     email: null,
     website: null,
-    primaryColor: process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#1d4ed8",
+    primaryColor: process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#0A2B3D",
+    accentColor: "#E8A838",
     logoUrl: null,
     bannerUrl: null,
     welcomeMessage: null,
@@ -77,7 +79,8 @@ async function fetchSchoolProfileFromDb(): Promise<PublicSchoolProfile> {
       phone: row.phone,
       email: row.email,
       website: row.website,
-      primaryColor: row.primaryColor || "#1d4ed8",
+      primaryColor: row.primaryColor || "#0A2B3D",
+      accentColor: row.accentColor || "#E8A838",
       logoUrl: row.logoUrl,
       bannerUrl: row.bannerUrl,
       welcomeMessage: row.welcomeMessage,

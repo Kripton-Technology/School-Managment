@@ -2,12 +2,13 @@ import Link from "next/link";
 import {
   Award,
   BookOpen,
+  Calendar,
   Mail,
   MapPin,
   Phone,
   Users,
 } from "lucide-react";
-import { Badge, Button, Card, CardContent } from "@sms/ui";
+import { Button, Card, CardContent } from "@sms/ui";
 import { getCachedSchoolProfile } from "@/lib/school-profile";
 import { LandingHeader } from "@/components/landing-header";
 
@@ -74,187 +75,290 @@ export default async function SchoolLandingPage() {
       />
 
       <main className="flex-1">
-        {/* Hero Section */}
+        {/* Hero Section — Full-bleed dark institutional hero */}
         <section
           id="home"
-          className="border-b border-[var(--border)] bg-[var(--surface)]"
+          className="relative min-h-[86svh] flex items-end overflow-hidden bg-[var(--primary)] text-white"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="primary">{profile.schoolType} School</Badge>
-                {profile.slogan ? (
-                  <span className="text-sm text-[var(--foreground-muted)]">
-                    Motto: &ldquo;{profile.slogan}&rdquo;
-                  </span>
-                ) : null}
-              </div>
+          {profile.bannerUrl ? (
+            <img
+              src={profile.bannerUrl}
+              alt={`${profile.name} campus`}
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+          ) : null}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: profile.bannerUrl
+                ? "linear-gradient(to top, color-mix(in srgb, var(--primary) 95%, black) 14%, color-mix(in srgb, var(--primary) 72%, black) 58%, color-mix(in srgb, var(--primary) 48%, black))"
+                : "radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%), linear-gradient(155deg, color-mix(in srgb, var(--primary) 88%, black), var(--primary) 55%, color-mix(in srgb, var(--primary) 78%, black))",
+            }}
+          />
 
-              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--foreground)] leading-tight">
-                {profile.name}
-              </h1>
-
-              <p className="text-base sm:text-lg text-[var(--foreground-muted)] max-w-2xl">
-                {profile.welcomeMessage ||
-                  `Welcome to ${profile.name}. Access live class scores, daily attendance, homework assignments, and official end-of-term report cards online.`}
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Link href="/login">
-                  <Button size="lg">Portal log in</Button>
-                </Link>
-                <a href="#about">
-                  <Button variant="secondary" size="lg">
-                    About the school
-                  </Button>
-                </a>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[var(--border)]">
-                <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="text-xs text-[var(--foreground-muted)]">
-                    Level
-                  </div>
-                  <div className="text-base font-semibold">
-                    {profile.schoolType}
-                  </div>
-                </div>
-                <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="text-xs text-[var(--foreground-muted)]">
-                    Location
-                  </div>
-                  <div className="text-base font-semibold truncate">
-                    {profile.town || profile.region || "Ghana"}
-                  </div>
-                </div>
-                <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="text-xs text-[var(--foreground-muted)]">
-                    Portal
-                  </div>
-                  <div className="text-base font-semibold">24/7 Access</div>
-                </div>
-              </div>
+          <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 pt-28 pb-14 sm:pt-36 sm:pb-16">
+            <div className="flex flex-wrap items-center gap-3 mb-5">
+              <span className="inline-block rounded-full border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
+                {profile.schoolType} School
+              </span>
+              {profile.slogan ? (
+                <span className="border-l-2 border-[#2F8F5B] pl-3 text-sm italic text-white/85">
+                  &ldquo;{profile.slogan}&rdquo;
+                </span>
+              ) : null}
             </div>
 
-            <div className="lg:col-span-5">
-              {profile.bannerUrl ? (
-                <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)]">
-                  <img
-                    src={profile.bannerUrl}
-                    alt={`${profile.name} campus`}
-                    className="w-full h-64 sm:h-80 object-cover"
-                  />
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="p-8 text-center space-y-4">
-                    {profile.logoUrl ? (
-                      <img
-                        src={profile.logoUrl}
-                        alt={profile.name}
-                        className="mx-auto h-20 w-20 rounded-[var(--radius-sm)] object-contain"
-                      />
-                    ) : (
-                      <div className="mx-auto h-16 w-16 rounded-[var(--radius-md)] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xl font-semibold">
-                        {profile.shortName.slice(0, 3).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="space-y-1">
-                      <div className="text-lg font-semibold">
-                        {profile.name}
-                      </div>
-                      {profile.slogan ? (
-                        <div className="text-sm text-[var(--foreground-muted)]">
-                          {profile.slogan}
-                        </div>
-                      ) : null}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+            <h1 className="max-w-3xl text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06] text-white">
+              {profile.name}
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base sm:text-lg text-white/85 leading-relaxed">
+              {profile.welcomeMessage ||
+                `Welcome to ${profile.name}. Access live class scores, daily attendance, homework assignments, and official end-of-term report cards online.`}
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-3.5">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-7 py-3.5 text-sm sm:text-base font-bold text-[#0a2b3d] shadow-lg transition-transform hover:-translate-y-0.5"
+              >
+                Portal log in
+              </Link>
+              <a
+                href="#about"
+                className="inline-flex items-center justify-center rounded-full border border-white/65 px-7 py-3.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-white hover:text-[#0a2b3d]"
+              >
+                Explore our school
+              </a>
             </div>
+
+            <dl className="mt-12 pt-8 border-t border-white/20 grid grid-cols-2 sm:grid-cols-4 gap-6">
+              <div>
+                <dt className="text-2xl sm:text-3xl font-bold text-[var(--accent)]">
+                  {profile.schoolType}
+                </dt>
+                <dd className="mt-1 text-xs sm:text-sm text-white/75">
+                  Academic level &amp; curriculum
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xl sm:text-3xl font-bold text-[var(--accent)] truncate">
+                  {profile.town || profile.region || "Ghana"}
+                </dt>
+                <dd className="mt-1 text-xs sm:text-sm text-white/75">
+                  Campus location
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xl sm:text-3xl font-bold text-[var(--accent)]">
+                  3 Portals
+                </dt>
+                <dd className="mt-1 text-xs sm:text-sm text-white/75">
+                  Students, parents &amp; teachers
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xl sm:text-3xl font-bold text-[var(--accent)]">
+                  24/7
+                </dt>
+                <dd className="mt-1 text-xs sm:text-sm text-white/75">
+                  Live grades &amp; verified reports
+                </dd>
+              </div>
+            </dl>
           </div>
         </section>
 
-        {/* About & Vision */}
-        <section id="about" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-          <div>
-            <h2 className="text-2xl font-semibold">About {profile.shortName}</h2>
-            <p className="mt-1 text-base text-[var(--foreground-muted)]">
-              Our mission, values, and message from school leadership.
-            </p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardContent className="p-6 space-y-2">
-                <h3 className="text-lg font-semibold">About our school</h3>
-                <p className="text-base text-[var(--foreground-muted)] whitespace-pre-line">
+        {/* About & Institutional Pillars */}
+        <section id="about" className="py-16 sm:py-20 bg-[var(--background)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="grid gap-8 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#1e633e]">
+                  About {profile.shortName}
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--foreground)]">
+                  Building strong foundations for every learner
+                </h2>
+                <p className="text-base sm:text-lg text-[var(--foreground-muted)] leading-relaxed whitespace-pre-line">
                   {profile.aboutText ||
                     `${profile.name} is dedicated to strong academic foundations, discipline, and close partnership with parents.`}
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="lg:col-span-5">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-sm space-y-4">
+                  {profile.logoUrl ? (
+                    <img
+                      src={profile.logoUrl}
+                      alt={profile.name}
+                      className="h-16 w-16 rounded-md object-contain"
+                    />
+                  ) : (
+                    <div className="h-14 w-14 rounded-lg bg-[var(--primary)] text-white flex items-center justify-center text-lg font-bold">
+                      {profile.shortName.slice(0, 3).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)]">
+                      Vision &amp; Core Values
+                    </div>
+                    <p className="mt-2 text-base text-[var(--foreground)] leading-relaxed whitespace-pre-line">
+                      {profile.visionText ||
+                        profile.slogan ||
+                        "Excellence, integrity, and continuous growth for every learner."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-            <Card>
-              <CardContent className="p-6 space-y-2">
-                <h3 className="text-lg font-semibold">Vision and core values</h3>
-                <p className="text-base text-[var(--foreground-muted)] whitespace-pre-line">
-                  {profile.visionText ||
-                    profile.slogan ||
-                    "Excellence, integrity, and continuous growth for every learner."}
+            <div className="grid gap-6 md:grid-cols-3">
+              <div className="rounded-lg border border-[var(--border)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-6 shadow-sm transition-transform hover:-translate-y-0.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)]">
+                  Academic Rigour
+                </div>
+                <h3 className="mt-2 text-xl font-bold text-[var(--foreground)]">
+                  Continuous Assessment
+                </h3>
+                <p className="mt-2 text-sm text-[var(--foreground-muted)] leading-relaxed">
+                  Track class tests, homework, and end-of-term exams transparently across every subject.
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="rounded-lg border border-[var(--border)] border-t-4 border-t-[#2F8F5B] bg-[var(--surface)] p-6 shadow-sm transition-transform hover:-translate-y-0.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#1e633e]">
+                  Family Partnership
+                </div>
+                <h3 className="mt-2 text-xl font-bold text-[var(--foreground)]">
+                  Real-Time Updates
+                </h3>
+                <p className="mt-2 text-sm text-[var(--foreground-muted)] leading-relaxed">
+                  Parents and guardians follow attendance, homework progress, and school notices in one place.
+                </p>
+              </div>
+              <div className="rounded-lg border border-[var(--border)] border-t-4 border-t-[#1A8FCB] bg-[var(--surface)] p-6 shadow-sm transition-transform hover:-translate-y-0.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#0f5e87]">
+                  Trusted Records
+                </div>
+                <h3 className="mt-2 text-xl font-bold text-[var(--foreground)]">
+                  QR-Verified Reports
+                </h3>
+                <p className="mt-2 text-sm text-[var(--foreground-muted)] leading-relaxed">
+                  Official end-of-term report cards include instant digital verification for authenticity.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* Portals & Academics */}
         <section
           id="academics"
-          className="border-y border-[var(--border)] bg-[var(--surface)]"
+          className="border-y border-[var(--border)] bg-[var(--surface)] py-16 sm:py-20"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-            <div>
-              <h2 className="text-2xl font-semibold">School portals</h2>
-              <p className="mt-1 text-base text-[var(--foreground-muted)]">
-                One platform for students, parents, and teachers.
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="max-w-2xl">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#1e633e]">
+                Digital Campus
+              </span>
+              <h2 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight text-[var(--foreground)]">
+                School Portals &amp; Academic Tools
+              </h2>
+              <p className="mt-2 text-base text-[var(--foreground-muted)]">
+                Dedicated workspaces for students, parents, teachers, and school leadership.
               </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
-              <Card>
-                <CardContent className="p-6 space-y-3">
-                  <BookOpen className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.75} />
-                  <h3 className="text-lg font-semibold">Student portal</h3>
-                  <p className="text-sm text-[var(--foreground-muted)]">
-                    Sign in with your Student ID and PIN to track class tests,
-                    homework due dates, and timetables.
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-6 flex flex-col justify-between space-y-5 shadow-sm">
+                <div className="space-y-3">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--accent)]">
+                    <BookOpen className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--foreground)]">
+                    Student Portal
+                  </h3>
+                  <p className="text-sm text-[var(--foreground-muted)] leading-relaxed">
+                    Sign in with your Student ID and PIN to view homework, mark assignments in progress, and check class scores.
                   </p>
-                </CardContent>
-              </Card>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Homework
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Class Scores
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Timetable
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/login"
+                  className="inline-flex w-fit items-center justify-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  Student log in
+                </Link>
+              </div>
 
-              <Card>
-                <CardContent className="p-6 space-y-3">
-                  <Users className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.75} />
-                  <h3 className="text-lg font-semibold">Parent portal</h3>
-                  <p className="text-sm text-[var(--foreground-muted)]">
-                    Follow all your children in one login with live score
-                    updates, attendance records, and notices.
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-6 flex flex-col justify-between space-y-5 shadow-sm">
+                <div className="space-y-3">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#1e633e] text-white">
+                    <Users className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--foreground)]">
+                    Parent Portal
+                  </h3>
+                  <p className="text-sm text-[var(--foreground-muted)] leading-relaxed">
+                    Follow all your children in one login with live score updates, attendance records, and school notices.
                   </p>
-                </CardContent>
-              </Card>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Attendance
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Notices
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Term Results
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/login"
+                  className="inline-flex w-fit items-center justify-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  Parent log in
+                </Link>
+              </div>
 
-              <Card>
-                <CardContent className="p-6 space-y-3">
-                  <Award className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.75} />
-                  <h3 className="text-lg font-semibold">Verified report cards</h3>
-                  <p className="text-sm text-[var(--foreground-muted)]">
-                    Unlock and print official end-of-term report cards with
-                    QR-code verification.
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-6 flex flex-col justify-between space-y-5 shadow-sm">
+                <div className="space-y-3">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--accent)] text-[#0a2b3d]">
+                    <Award className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--foreground)]">
+                    Timetable &amp; Reports
+                  </h3>
+                  <p className="text-sm text-[var(--foreground-muted)] leading-relaxed">
+                    View the public class timetable anytime, and unlock official QR-verified end-of-term report cards.
                   </p>
-                </CardContent>
-              </Card>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      Class Schedule
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground-muted)]">
+                      QR Verification
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/timetable"
+                  className="inline-flex w-fit items-center justify-center gap-1.5 rounded-full border border-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-white"
+                >
+                  <Calendar className="h-4 w-4" />
+                  View timetable
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -263,24 +367,30 @@ export default async function SchoolLandingPage() {
         {profile.showAdmissions ? (
           <section
             id="admissions"
-            className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12"
+            className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14"
           >
-            <Card>
-              <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-semibold">Admissions</h2>
-                  <p className="text-base text-[var(--foreground-muted)]">
-                    Interested in enrolling at {profile.name}? Contact our
-                    school office for entry requirements and term dates.
-                  </p>
-                </div>
-                {profile.phone ? (
-                  <a href={`tel:${profile.phone}`} className="shrink-0">
-                    <Button>Call {profile.phone}</Button>
-                  </a>
-                ) : null}
-              </CardContent>
-            </Card>
+            <div className="rounded-xl bg-[var(--primary)] text-white p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 shadow-md">
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
+                  Admissions Open
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold">
+                  Join {profile.name}
+                </h2>
+                <p className="text-base text-white/80 max-w-xl">
+                  Interested in enrolling at {profile.name}? Contact our school
+                  office for entry requirements and term dates.
+                </p>
+              </div>
+              {profile.phone ? (
+                <a
+                  href={`tel:${profile.phone}`}
+                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[#0a2b3d] shadow-md transition-transform hover:-translate-y-0.5"
+                >
+                  Call {profile.phone}
+                </a>
+              ) : null}
+            </div>
           </section>
         ) : null}
 
@@ -364,28 +474,33 @@ export default async function SchoolLandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-[var(--foreground-muted)]">
+      {/* Dark Institutional Footer */}
+      <footer className="bg-[var(--primary)] text-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 text-sm text-white/75">
           <div>
-            <div className="font-semibold text-[var(--foreground)]">
+            <div className="text-base font-bold text-white">
               {profile.name}
             </div>
             {profile.slogan ? (
-              <div className="text-xs mt-0.5">&ldquo;{profile.slogan}&rdquo;</div>
+              <div className="text-xs mt-1 text-[var(--accent)]">
+                &ldquo;{profile.slogan}&rdquo;
+              </div>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-5">
-            <a href="#about" className="hover:text-[var(--foreground)]">
+          <div className="flex flex-wrap items-center gap-6">
+            <a href="#about" className="hover:text-white transition-colors">
               About
             </a>
-            <a href="#academics" className="hover:text-[var(--foreground)]">
+            <a href="#academics" className="hover:text-white transition-colors">
               Portals
             </a>
-            <a href="#contact" className="hover:text-[var(--foreground)]">
+            <a href="#contact" className="hover:text-white transition-colors">
               Contact
             </a>
-            <Link href="/login" className="font-semibold text-[var(--primary)]">
+            <Link
+              href="/login"
+              className="rounded-full bg-[var(--accent)] px-4 py-1.5 font-bold text-[#0a2b3d]"
+            >
               Portal log in
             </Link>
           </div>

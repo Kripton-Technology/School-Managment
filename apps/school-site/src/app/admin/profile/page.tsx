@@ -19,6 +19,8 @@ export default async function SchoolAdminProfilePage() {
         address: profile.address || "",
         showAdmissions: profile.showAdmissions,
         showGallery: profile.showGallery,
+        primaryColor: profile.primaryColor,
+        accentColor: profile.accentColor,
       }}
     />
   );

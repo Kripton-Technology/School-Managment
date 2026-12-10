@@ -4,22 +4,24 @@
  */
 
 :root {
-  /* School-configurable primary accent (overridden server-side per school) */
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
+  /* School-configurable primary & accent colors (overridden server-side per school) */
+  --primary: #0a2b3d;
+  --primary-hover: #0f3d56;
   --primary-foreground: #ffffff;
-  --primary-subtle: #eff6ff;
+  --primary-subtle: #e6f0f5;
+  --accent: #e8a838;
+  --accent-foreground: #0a2b3d;
 
-  /* Neutral surfaces & text */
-  --background: #f9fafb;
+  /* Neutral surfaces & text (Korle-Bu School of Hygiene palette) */
+  --background: #f2f6f7;
   --surface: #ffffff;
-  --surface-muted: #f3f4f6;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
+  --surface-muted: #e9eff1;
+  --border: #d3e0e6;
+  --border-strong: #b8cad3;
 
-  --foreground: #111827;
-  --foreground-muted: #4b5563;
-  --foreground-subtle: #6b7280;
+  --foreground: #0a2b3d;
+  --foreground-muted: #4b6573;
+  --foreground-subtle: #647c8a;
 
   /* Semantic colors (used ONLY for meaning) */
   --success: #15803d;

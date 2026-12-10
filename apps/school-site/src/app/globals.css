@@ -3,3 +3,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-head, "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif);
+  }
+}
